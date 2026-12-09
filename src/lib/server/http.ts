@@ -36,3 +36,12 @@ export function requireHttps(req: Request) {
 export function clientIp(req: Request): string {
   return req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
 }
+
+/**
+ * Rate-limit key. Signed-in employees are keyed by their stable `sub`; anonymous guests
+ * (AUTH_MODE=anonymous, `sub` = guest:local) have no account, so key them by IP instead —
+ * otherwise every anonymous user on the site would share one bucket.
+ */
+export function rateKey(prefix: string, employee: { sub: string }, req: Request): string {
+  return employee.sub === "guest:local" ? `${prefix}:ip:${clientIp(req)}` : `${prefix}:${employee.sub}`;
+}

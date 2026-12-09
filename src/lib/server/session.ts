@@ -1,12 +1,20 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { signToken, verifyToken } from "./seal";
+import { authConfig } from "./config";
 
 export const SESSION_COOKIE = "atil_session";
 const MAX_AGE = 60 * 60 * 12; // 12 hours
 
 /** `email` is empty for username/password accounts; `role` is shown under the name. */
 export type Employee = { sub: string; email: string; name: string; role?: string };
+
+/** Stable identity for anonymous (AUTH_MODE=anonymous) use. */
+export const GUEST_SUB = "guest:local";
+
+export function guestEmployee(): Employee {
+  return { sub: GUEST_SUB, email: "", name: "Guest", role: "Anonymous" };
+}
 
 /** Stable identifier for audit logs. */
 export const whoIs = (e: Employee) => e.email || e.sub;
@@ -36,11 +44,16 @@ export async function destroySession() {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-/** Throws a 401 Response if no employee is signed in. Use in route handlers. */
+/**
+ * Throws a 401 Response if no employee is signed in. Use in route handlers.
+ * In AUTH_MODE=anonymous the app is open: unsigned-in requests get the guest identity
+ * instead of a 401, so every route keeps working without a session.
+ */
 export async function requireEmployee(): Promise<Employee> {
   const e = await getEmployee();
-  if (!e) throw new Response(JSON.stringify({ error: "Not signed in." }), { status: 401, headers: { "content-type": "application/json" } });
-  return e;
+  if (e) return e;
+  if (authConfig().mode === "anonymous") return guestEmployee();
+  throw new Response(JSON.stringify({ error: "Not signed in." }), { status: 401, headers: { "content-type": "application/json" } });
 }
 
 export function emailAllowed(email: string, domains: string[]): boolean {

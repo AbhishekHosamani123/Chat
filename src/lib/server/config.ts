@@ -6,7 +6,7 @@ import "server-only";
  * Nothing here is ever sent to the browser.
  */
 
-export type AuthMode = "oidc" | "password" | "passcode" | "dev";
+export type AuthMode = "oidc" | "password" | "passcode" | "dev" | "anonymous";
 
 function list(v: string | undefined): string[] {
   return (v ?? "")
@@ -23,7 +23,8 @@ export function appUrl(): string {
 
 export function authConfig() {
   const raw = (process.env.AUTH_MODE ?? "").toLowerCase();
-  let mode: AuthMode | null = raw === "oidc" || raw === "password" || raw === "passcode" || raw === "dev" ? raw : null;
+  let mode: AuthMode | null =
+    raw === "oidc" || raw === "password" || raw === "passcode" || raw === "dev" || raw === "anonymous" ? raw : null;
   // "dev" sign-in is refused in production builds no matter what the env says.
   if (mode === "dev" && isProduction) mode = null;
   return {

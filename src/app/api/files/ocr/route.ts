@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handle, requireHttps } from "@/lib/server/http";
+import { handle, rateKey, requireHttps } from "@/lib/server/http";
 import { analyzeImages, resolveVisionKey } from "@/lib/server/ai/vision";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { requireEmployee } from "@/lib/server/session";
@@ -18,7 +18,7 @@ const Body = z.object({
 export const POST = handle(async (req: Request) => {
   const employee = await requireEmployee();
   requireHttps(req);
-  if (!rateLimit(`ocr:${employee.sub}`, 6, 60_000)) return NextResponse.json({ error: "Too many OCR requests. Wait a minute." }, { status: 429 });
+  if (!rateLimit(rateKey("ocr", employee, req), 6, 60_000)) return NextResponse.json({ error: "Too many OCR requests. Wait a minute." }, { status: 429 });
   const b = Body.safeParse(await req.json().catch(() => null));
   if (!b.success) return NextResponse.json({ error: "Invalid OCR request." }, { status: 400 });
   const key = resolveVisionKey(req, b.data.baseUrl);

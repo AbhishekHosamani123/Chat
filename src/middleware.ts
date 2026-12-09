@@ -9,7 +9,7 @@ import { verifyToken } from "@/lib/server/seal";
  * This file only uses Web APIs and jose, so it is Edge-safe.
  *
  * Runs before every page and API route:
- *  1. Employee authentication gate — the app is never public by default.
+ *  1. Employee authentication gate — closed by default, open in AUTH_MODE=anonymous.
  *  2. Strict Content-Security-Policy with a per-request script nonce.
  *  3. Baseline security headers.
  */
@@ -66,9 +66,10 @@ export const SANDBOX_CSP =
 
 /**
  * MAINTENANCE MODE: the site is taken offline. Every page and API route answers with a
- * 503 "under construction" page. To bring the app back, set this to false (or revert the commit).
+ * 503 "under construction" page. To bring the app back, set MAINTENANCE_MODE=true in the
+ * environment (it is off by default).
  */
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = process.env.MAINTENANCE_MODE === "true";
 
 const MAINTENANCE_HTML = `<!DOCTYPE html>
 <html lang="en">
@@ -131,7 +132,11 @@ export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const policy = csp(nonce);
 
-  if (!isPublic(pathname)) {
+  // AUTH_MODE=anonymous: the app is open, no session is required. Login stays available
+  // as an option, but nothing redirects to /login and API routes never 401 for guests.
+  const anonymous = process.env.AUTH_MODE === "anonymous";
+
+  if (!anonymous && !isPublic(pathname)) {
     let ok = false;
     try {
       ok = !!(await verifyToken(request.cookies.get("atil_session")?.value));

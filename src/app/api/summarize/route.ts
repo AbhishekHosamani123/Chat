@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handle, readKeyHeader, requireHttps } from "@/lib/server/http";
+import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http";
 import { complete, ProviderError } from "@/lib/server/ai/provider";
 import { neutralize } from "@/lib/server/ai/prompts";
 import { requireEmployee } from "@/lib/server/session";
@@ -23,7 +23,7 @@ const Body = z.object({
 export const POST = handle(async (req: Request) => {
   const employee = await requireEmployee();
   requireHttps(req);
-  if (!rateLimit(`sum:${employee.sub}`, 30, 60_000)) return NextResponse.json({ error: "Too many requests." }, { status: 429 });
+  if (!rateLimit(rateKey("sum", employee, req), 30, 60_000)) return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   const key = readKeyHeader(req, "x-ai-key");
   if (!key) return NextResponse.json({ error: "No API key." }, { status: 400 });
   const baseUrl = readBaseUrl(req);

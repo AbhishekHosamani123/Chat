@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { LIMITS, AI, scaleskusConfig } from "@/lib/server/config";
-import { handle, readKeyHeader, requireHttps } from "@/lib/server/http";
+import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http";
 import { ProviderError, streamCompletion, type OaiMessage, type OaiTool, type OaiToolCall } from "@/lib/server/ai/provider";
 import { renderUserContent, systemPrompt, wrapToolResult } from "@/lib/server/ai/prompts";
 import { analyzeImages, resolveVisionKey } from "@/lib/server/ai/vision";
@@ -51,7 +51,7 @@ const Body = z.object({
 export const POST = handle(async (req: Request) => {
   const employee = await requireEmployee();
   requireHttps(req);
-  if (!rateLimit(`chat:${employee.sub}`, 40, 60_000)) {
+  if (!rateLimit(rateKey("chat", employee, req), 40, 60_000)) {
     return NextResponse.json({ error: "Too many requests. Wait a moment.", code: "rate_limited" }, { status: 429 });
   }
   const apiKey = readKeyHeader(req, "x-ai-key");

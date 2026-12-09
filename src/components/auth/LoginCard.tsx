@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
@@ -7,7 +8,7 @@ import { SplitWords } from "@/components/motion/SplitWords";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/primitives";
 
-type Cfg = { mode: "oidc" | "password" | "passcode" | "dev" | null; providerName: string; problem: string | null };
+type Cfg = { mode: "oidc" | "password" | "passcode" | "dev" | "anonymous" | null; providerName: string; problem: string | null };
 
 function safeNext(n?: string) {
   return n && n.startsWith("/") && !n.startsWith("//") ? n : "/";
@@ -136,6 +137,20 @@ export function LoginCard({ error, next }: { error?: string; next?: string }) {
                 {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />} Continue (local development)
               </Button>
               <p className="text-center text-xs text-muted">AUTH_MODE=dev — disabled automatically in production builds.</p>
+            </>
+          )}
+          {cfg?.mode === "anonymous" && (
+            <>
+              <div className="rounded-2xl border border-line bg-surface/70 p-4 text-sm text-ink-2">
+                <p className="font-medium">You are browsing without an account</p>
+                <p className="mt-1 text-muted">Your chats and API keys stay in this browser — no sign-in needed.</p>
+              </div>
+              <Link href="/" className="block">
+                <Button variant="primary" size="lg" className="w-full">
+                  Go to the workspace
+                  <ArrowRight className="ml-auto" />
+                </Button>
+              </Link>
             </>
           )}
           {err && (

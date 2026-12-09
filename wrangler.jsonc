@@ -21,9 +21,11 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   // Non-secret settings. Secrets go in the dashboard (Settings → Variables and Secrets).
+  // AUTH_MODE=anonymous: open access, no login required (chats and API keys stay in each
+  // visitor's browser). Set it to password/oidc/passcode to require sign-in again.
   "vars": {
     "APP_URL": "https://chat.atil.ltd",
-    "AUTH_MODE": "password",
+    "AUTH_MODE": "anonymous",
     "SCALESKUS_BASE_URL": "https://scaleskus.com",
     "SCALESKUS_SCOPES": "mcp:read",
     "VISION_ALLOWED_HOSTS": "api.openai.com,openrouter.ai,generativelanguage.googleapis.com,api.together.xyz,api.groq.com,coarena.ai"

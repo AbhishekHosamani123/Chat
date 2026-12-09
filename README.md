@@ -192,7 +192,7 @@ failures and empty results are reported as such.
   compromised dependency) — such code could ask the browser to decrypt. Mitigations in place: strict CSP with
   per-request script nonces and `strict-dynamic`, `connect-src 'self'`, `frame-ancestors 'none'`, no raw HTML in
   Markdown, remote images in model output are not loaded, pinned lockfile. Keep dependencies reviewed (`npm audit`).
-- **Authentication:** every page and API is behind the employee session (`src/middleware.ts`); the app is never public by default.
+- **Authentication:** by default (`AUTH_MODE=anonymous`) every page and API is open — no session, no login; chat history, settings, and API keys stay in the visitor's browser (IndexedDB). Setting `AUTH_MODE` to `password`/`oidc`/`passcode` puts every page and API back behind the employee session (`src/middleware.ts`).
 - **Uploads:** size limits (15 MB, images 10 MB), magic-byte + extension + MIME agreement, PDF launch-action / embedded-file
   rejection, macro (`vbaProject.bin`) / zip-bomb / path-traversal checks, optional ClamAV (`CLAMAV_HOST`).
   Files are processed **in memory only** (never written to disk) and zeroed after parsing. Extracted text is wrapped in
@@ -205,7 +205,8 @@ failures and empty results are reported as such.
 
 | `AUTH_MODE` | Use |
 |---|---|
-| `password` (used on chat.atil.ltd) | Team accounts: username + password. Users live in the `AUTH_USERS` secret as PBKDF2-SHA256 hashes (100k iterations, Workers-compatible) — never in the repo. Manage them in `team.local.json` (git-ignored) and run `npm run users:hash`. Rate-limited per IP and per account; unknown usernames take the same time as wrong passwords. |
+| `anonymous` (used on chat.atil.ltd) | Open access: no login required. Everyone lands straight in the workspace; chats, settings, and API keys stay in the visitor's browser (IndexedDB). Anonymous requests are rate-limited by IP. |
+| `password` | Team accounts: username + password. Users live in the `AUTH_USERS` secret as PBKDF2-SHA256 hashes (100k iterations, Workers-compatible) — never in the repo. Manage them in `team.local.json` (git-ignored) and run `npm run users:hash`. Rate-limited per IP and per account; unknown usernames take the same time as wrong passwords. |
 | `oidc` | Company SSO via any OpenID Connect IdP — Google Workspace, Microsoft Entra ID, Okta… Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, register redirect `${APP_URL}/api/auth/callback`, and restrict with `ALLOWED_EMAIL_DOMAINS`. PKCE + nonce + JWKS-verified ID token. |
 | `passcode` | Interim only: work email on `ALLOWED_EMAIL_DOMAINS` + shared `EMPLOYEE_ACCESS_CODE` (rate-limited). Weaker than SSO. |
 | `dev` | Local development; ignored in production builds. |

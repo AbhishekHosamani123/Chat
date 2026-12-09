@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { LIMITS } from "@/lib/server/config";
-import { handle } from "@/lib/server/http";
+import { handle, rateKey } from "@/lib/server/http";
 import { clamScan, scanPdf, scanZip } from "@/lib/server/files/scan";
 import { extractDocx, extractPdf, extractSheet, extractText, type Extracted } from "@/lib/server/files/extract";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -16,7 +16,7 @@ export const maxDuration = 120;
  */
 export const POST = handle(async (req: Request) => {
   const employee = await requireEmployee();
-  if (!rateLimit(`files:${employee.sub}`, 30, 60_000)) return NextResponse.json({ error: "Too many uploads. Wait a minute." }, { status: 429 });
+  if (!rateLimit(rateKey("files", employee, req), 30, 60_000)) return NextResponse.json({ error: "Too many uploads. Wait a minute." }, { status: 429 });
   const len = Number(req.headers.get("content-length") ?? 0);
   if (len > LIMITS.maxFileBytes + 64 * 1024) return NextResponse.json({ error: `Files must be under ${Math.round(LIMITS.maxFileBytes / 1048576)} MB.` }, { status: 413 });
 

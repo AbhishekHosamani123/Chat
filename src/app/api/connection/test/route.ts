@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AI } from "@/lib/server/config";
-import { handle, readKeyHeader, requireHttps } from "@/lib/server/http";
+import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http";
 import { complete, listModels, ProviderError } from "@/lib/server/ai/provider";
 import { analyzeImages, resolveVisionKey, visionBaseAllowed } from "@/lib/server/ai/vision";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -23,7 +23,7 @@ const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
 export const POST = handle(async (req: Request) => {
   const employee = await requireEmployee();
   requireHttps(req);
-  if (!rateLimit(`conntest:${employee.sub}`, 10, 60_000)) return NextResponse.json({ ok: false, error: "Too many tests. Wait a minute." }, { status: 429 });
+  if (!rateLimit(rateKey("conntest", employee, req), 10, 60_000)) return NextResponse.json({ ok: false, error: "Too many tests. Wait a minute." }, { status: 429 });
   const b = Body.parse(await req.json().catch(() => ({})));
   const t0 = Date.now();
   try {
