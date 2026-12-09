@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { scaleskusConfig } from "@/lib/server/config";
 import { handle } from "@/lib/server/http";
 import { readTokens } from "@/lib/server/mcp/token-store";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 
 export const GET = handle(async () => {
   const employee = await requireEmployee();

@@ -2,7 +2,7 @@ import "server-only";
 import type { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { seal, unseal } from "../seal";
-import { cookieBase } from "../session";
+import { cookieBase } from "../identity";
 
 /**
  * Per-employee ScaleSKUs OAuth tokens, kept ONLY in an encrypted, httpOnly cookie

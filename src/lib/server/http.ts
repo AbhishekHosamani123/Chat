@@ -38,9 +38,8 @@ export function clientIp(req: Request): string {
 }
 
 /**
- * Rate-limit key. Signed-in employees are keyed by their stable `sub`; anonymous guests
- * (AUTH_MODE=anonymous, `sub` = guest:local) have no account, so key them by IP instead —
- * otherwise every anonymous user on the site would share one bucket.
+ * Rate-limit key. The app has no login, so every visitor is the guest (`sub` = guest:local)
+ * with no account — key by IP so not all visitors on the site share one bucket.
  */
 export function rateKey(prefix: string, employee: { sub: string }, req: Request): string {
   return employee.sub === "guest:local" ? `${prefix}:ip:${clientIp(req)}` : `${prefix}:${employee.sub}`;

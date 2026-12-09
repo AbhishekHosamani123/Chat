@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handle } from "@/lib/server/http";
 import { executeTool, listPermittedTools, McpNotConnected, openSession } from "@/lib/server/mcp/client";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 const Body = z.object({ name: z.string().min(1).max(64), arguments: z.record(z.string(), z.unknown()).optional() });

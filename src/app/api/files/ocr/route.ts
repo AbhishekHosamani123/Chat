@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handle, rateKey, requireHttps } from "@/lib/server/http";
 import { analyzeImages, resolveVisionKey } from "@/lib/server/ai/vision";
 import { rateLimit } from "@/lib/server/rate-limit";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 
 export const maxDuration = 180;
 

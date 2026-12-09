@@ -19,8 +19,11 @@ type Ctx = { me: Me; mcp: McpStatus | null; refreshMcp: () => void; hasKey: bool
 
 const AppCtx = createContext<Ctx>({ me: null, mcp: null, refreshMcp: () => {}, hasKey: undefined });
 
+// The app is open: there is no login, so everyone is the same local guest.
+const guestMe: Me = { email: "", name: "Guest", role: "Anonymous" };
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [me, setMe] = useState<Me>(null);
+  const [me] = useState<Me>(guestMe);
   const [mcp, setMcp] = useState<McpStatus | null>(null);
   const hasKey = useLiveQuery(async () => {
     const { providerId } = await getPrefs();
@@ -40,13 +43,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => {
-        if (r.status === 401) window.location.href = "/login";
-        return r.ok ? r.json() : null;
-      })
-      .then((j) => j && setMe(j))
-      .catch(() => {});
     refreshMcp();
   }, [refreshMcp]);
 

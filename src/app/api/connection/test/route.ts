@@ -5,7 +5,7 @@ import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http"
 import { complete, listModels, ProviderError } from "@/lib/server/ai/provider";
 import { analyzeImages, resolveVisionKey, visionBaseAllowed } from "@/lib/server/ai/vision";
 import { rateLimit } from "@/lib/server/rate-limit";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import { readBaseUrl } from "@/lib/server/ai/endpoint";
 
 const Body = z.object({

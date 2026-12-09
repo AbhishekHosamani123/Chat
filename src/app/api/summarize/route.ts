@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http";
 import { complete, ProviderError } from "@/lib/server/ai/provider";
 import { neutralize } from "@/lib/server/ai/prompts";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import { readBaseUrl } from "@/lib/server/ai/endpoint";
 import { rateLimit } from "@/lib/server/rate-limit";
 

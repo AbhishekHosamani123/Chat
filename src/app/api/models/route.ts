@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { AI } from "@/lib/server/config";
 import { handle, readKeyHeader, requireHttps } from "@/lib/server/http";
 import { listModels, ProviderError } from "@/lib/server/ai/provider";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import { customProvidersEnabled, readBaseUrl } from "@/lib/server/ai/endpoint";
 
 /** Models from the provider's GET /v1/models (live, with the employee's key). */

@@ -3,7 +3,7 @@ import { handle } from "@/lib/server/http";
 import { auditEvent } from "@/lib/server/mcp/audit";
 import { revoke } from "@/lib/server/mcp/oauth";
 import { clearTokens, readTokens } from "@/lib/server/mcp/token-store";
-import { requireEmployee, whoIs } from "@/lib/server/session";
+import { requireEmployee, whoIs } from "@/lib/server/identity";
 
 export const POST = handle(async () => {
   const employee = await requireEmployee();

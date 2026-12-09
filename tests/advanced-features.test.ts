@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/server/session", () => ({ requireEmployee: async () => ({ sub: "u1", name: "Test User" }) }));
+vi.mock("@/lib/server/identity", () => ({ requireEmployee: async () => ({ sub: "u1", name: "Test User" }) }));
 vi.mock("@/lib/server/mcp/token-store", () => ({ readTokens: async () => null }));
 
 import { evaluate, formatResult } from "@/lib/server/tools/calc";

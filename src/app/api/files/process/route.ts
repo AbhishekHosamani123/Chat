@@ -4,7 +4,7 @@ import { handle, rateKey } from "@/lib/server/http";
 import { clamScan, scanPdf, scanZip } from "@/lib/server/files/scan";
 import { extractDocx, extractPdf, extractSheet, extractText, type Extracted } from "@/lib/server/files/extract";
 import { rateLimit } from "@/lib/server/rate-limit";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import { isImageKind, validateFile } from "@/lib/shared/filetype";
 
 export const maxDuration = 120;

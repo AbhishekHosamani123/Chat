@@ -5,7 +5,7 @@ import { auditEvent } from "@/lib/server/mcp/audit";
 import { finishAuthorization } from "@/lib/server/mcp/oauth";
 import { writeTokens } from "@/lib/server/mcp/token-store";
 import { unseal } from "@/lib/server/seal";
-import { requireEmployee, whoIs } from "@/lib/server/session";
+import { requireEmployee, whoIs } from "@/lib/server/identity";
 
 export const GET = handle(async (req: NextRequest) => {
   const employee = await requireEmployee();

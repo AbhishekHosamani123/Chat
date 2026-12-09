@@ -24,11 +24,11 @@ Minimum `.env.local` for local development:
 ```
 APP_URL=http://localhost:3000
 SESSION_SECRET=<48+ random chars>     # node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-AUTH_MODE=dev                         # local only — refused in production builds
 SCALESKUS_BASE_URL=https://scaleskus.com
 ```
 
-Then: sign in → **Settings → AI Provider** → paste your Coarena key → **Test** → start chatting.
+There is no login — the app is open and every visitor's chat history and API keys stay in their own
+browser. Then: open **Settings → AI Provider** → paste your Coarena key → **Test** → start chatting.
 
 | Command | What it does |
 |---|---|
@@ -42,8 +42,8 @@ Then: sign in → **Settings → AI Provider** → paste your Coarena key → **
 
 ## What an employee can do
 
-1. Sign in with company SSO.
-2. Add their own Coarena key (encrypted in the browser) and test it live.
+1. Open the app and start chatting — no account needed; everything stays in your browser.
+2. Add your own Coarena key (encrypted in the browser) and test it live.
 3. Start unlimited conversations; history is grouped Today / Yesterday / Previous 7 Days / Older,
    searchable, renamable, deletable, exportable (Markdown / JSON), and survives browser restarts.
 4. Attach PNG / JPG / WebP / PDF / DOCX / TXT / CSV / XLSX (drag & drop, paste, or 📎) with previews and progress.
@@ -76,7 +76,7 @@ localStorage: theme, sidebar only               /api/files/process (in-memory pa
 
 ### Routes
 
-Pages: `/` (new chat), `/c/[id]` (conversation), `/login`, `/settings`, `/settings/ai`, `/settings/mcp`, `/settings/privacy`.
+Pages: `/` (new chat), `/c/[id]` (conversation), `/settings`, `/settings/ai`, `/settings/mcp`, `/settings/privacy`.
 
 | API | Purpose |
 |---|---|
@@ -192,7 +192,7 @@ failures and empty results are reported as such.
   compromised dependency) — such code could ask the browser to decrypt. Mitigations in place: strict CSP with
   per-request script nonces and `strict-dynamic`, `connect-src 'self'`, `frame-ancestors 'none'`, no raw HTML in
   Markdown, remote images in model output are not loaded, pinned lockfile. Keep dependencies reviewed (`npm audit`).
-- **Authentication:** by default (`AUTH_MODE=anonymous`) every page and API is open — no session, no login; chat history, settings, and API keys stay in the visitor's browser (IndexedDB). Setting `AUTH_MODE` to `password`/`oidc`/`passcode` puts every page and API back behind the employee session (`src/middleware.ts`).
+- **Authentication:** none. The app is open — no login, no session, no accounts. Chat history, settings, and API keys stay in the visitor's browser (IndexedDB).
 - **Uploads:** size limits (15 MB, images 10 MB), magic-byte + extension + MIME agreement, PDF launch-action / embedded-file
   rejection, macro (`vbaProject.bin`) / zip-bomb / path-traversal checks, optional ClamAV (`CLAMAV_HOST`).
   Files are processed **in memory only** (never written to disk) and zeroed after parsing. Extracted text is wrapped in
@@ -201,24 +201,9 @@ failures and empty results are reported as such.
 
 ---
 
-## Employee authentication
-
-| `AUTH_MODE` | Use |
-|---|---|
-| `anonymous` (used on chat.atil.ltd) | Open access: no login required. Everyone lands straight in the workspace; chats, settings, and API keys stay in the visitor's browser (IndexedDB). Anonymous requests are rate-limited by IP. |
-| `password` | Team accounts: username + password. Users live in the `AUTH_USERS` secret as PBKDF2-SHA256 hashes (100k iterations, Workers-compatible) — never in the repo. Manage them in `team.local.json` (git-ignored) and run `npm run users:hash`. Rate-limited per IP and per account; unknown usernames take the same time as wrong passwords. |
-| `oidc` | Company SSO via any OpenID Connect IdP — Google Workspace, Microsoft Entra ID, Okta… Set `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, register redirect `${APP_URL}/api/auth/callback`, and restrict with `ALLOWED_EMAIL_DOMAINS`. PKCE + nonce + JWKS-verified ID token. |
-| `passcode` | Interim only: work email on `ALLOWED_EMAIL_DOMAINS` + shared `EMPLOYEE_ACCESS_CODE` (rate-limited). Weaker than SSO. |
-| `dev` | Local development; ignored in production builds. |
-
-If no mode or `SESSION_SECRET` is configured, nobody can sign in. Sessions are 12-hour signed httpOnly cookies.
-
----
-
 ## Environment variables
 
-See [`.env.example`](.env.example) for the full annotated list: `APP_URL`, `SESSION_SECRET`, `AUTH_MODE`,
-`ALLOWED_EMAIL_DOMAINS`, `AUTH_USERS`, `OIDC_*`, `EMPLOYEE_ACCESS_CODE`, `AI_BASE_URL`, `AI_DEFAULT_MODEL`, `AI_PROVIDER_NAME`, `AI_KEYS_URL`,
+See [`.env.example`](.env.example) for the full annotated list: `APP_URL`, `SESSION_SECRET`, `AI_BASE_URL`, `AI_DEFAULT_MODEL`, `AI_PROVIDER_NAME`, `AI_KEYS_URL`,
 `VISION_ALLOWED_HOSTS`, `SCALESKUS_BASE_URL`, `SCALESKUS_SCOPES`, `SCALESKUS_OAUTH_CLIENT_ID`,
 `SCALESKUS_TIMEOUT_MS`, `MCP_TOOL_ALLOWLIST`, `MCP_TOOL_DENYLIST`, `MAX_UPLOAD_MB`, `CLAMAV_HOST`, `CLAMAV_PORT`.
 No AI keys belong in env files.

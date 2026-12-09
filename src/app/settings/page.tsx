@@ -1,9 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { PageTitle, Row, Section } from "@/components/settings/SettingsShell";
-import { useApp } from "@/components/chat/AppContext";
 import { Button } from "@/components/ui/button";
 import { TextArea, Toggle } from "@/components/ui/primitives";
 import { setPrefs, usePrefs } from "@/lib/client/settings";
@@ -18,7 +17,6 @@ const BUDGETS = [
 ];
 
 export default function GeneralSettings() {
-  const { me } = useApp();
   const [theme, setTheme] = useTheme();
   const prefs = usePrefs();
   const [instr, setInstr] = useState("");
@@ -30,21 +28,6 @@ export default function GeneralSettings() {
   return (
     <>
       <PageTitle title="General" description="Your profile, appearance and how ATIL AI responds." />
-      <Section title="Profile">
-        <Row label="Signed in as" hint={[me?.name, me?.role || me?.email].filter(Boolean).join(" · ")}>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
-              window.location.href = "/login";
-            }}
-          >
-            <LogOut /> Sign out
-          </Button>
-        </Row>
-      </Section>
-
       <Section title="Appearance">
         <Row label="Theme" hint="Light, dark, or follow your system.">
           <div className="flex rounded-full bg-paper-2 p-1">

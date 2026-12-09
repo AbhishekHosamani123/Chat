@@ -1,24 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyToken } from "@/lib/server/seal";
 
 /**
  * Next.js 16 renamed middleware.ts to proxy.ts, but proxy.ts always uses the Node.js runtime,
  * which the Cloudflare adapter (OpenNext) only supports experimentally — it fails at runtime
  * with "Dynamic require of functions-config-manifest.json". middleware.ts still works in
  * Next.js 16 and runs on the Edge runtime, which Cloudflare Workers support fully.
- * This file only uses Web APIs and jose, so it is Edge-safe.
+ * This file only uses Web APIs, so it is Edge-safe.
  *
  * Runs before every page and API route:
- *  1. Employee authentication gate — closed by default, open in AUTH_MODE=anonymous.
- *  2. Strict Content-Security-Policy with a per-request script nonce.
- *  3. Baseline security headers.
+ *  1. Strict Content-Security-Policy with a per-request script nonce.
+ *  2. Baseline security headers.
+ * The app has no login: every route is open, and all user data lives in the browser.
  */
-
-const PUBLIC_PATHS = ["/login", "/api/auth/"];
-
-function isPublic(pathname: string) {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
-}
 
 function csp(nonce: string) {
   const dev = process.env.NODE_ENV !== "production";
@@ -120,7 +113,7 @@ function maintenanceResponse() {
 
 export async function middleware(request: NextRequest) {
   if (MAINTENANCE_MODE) return maintenanceResponse();
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   if (pathname === "/sandbox.html") {
     const res = NextResponse.next();
     res.headers.set("Content-Security-Policy", SANDBOX_CSP);
@@ -131,27 +124,6 @@ export async function middleware(request: NextRequest) {
   }
   const nonce = btoa(crypto.randomUUID());
   const policy = csp(nonce);
-
-  // AUTH_MODE=anonymous: the app is open, no session is required. Login stays available
-  // as an option, but nothing redirects to /login and API routes never 401 for guests.
-  const anonymous = process.env.AUTH_MODE === "anonymous";
-
-  if (!anonymous && !isPublic(pathname)) {
-    let ok = false;
-    try {
-      ok = !!(await verifyToken(request.cookies.get("atil_session")?.value));
-    } catch {
-      ok = false; // SESSION_SECRET missing → nobody gets in.
-    }
-    if (!ok) {
-      if (pathname.startsWith("/api/")) {
-        return withHeaders(NextResponse.json({ error: "Not signed in." }, { status: 401 }), policy);
-      }
-      const url = new URL("/login", request.url);
-      if (pathname !== "/") url.searchParams.set("next", pathname + search);
-      return withHeaders(NextResponse.redirect(url), policy);
-    }
-  }
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

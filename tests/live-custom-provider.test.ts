@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/server/session", () => ({ requireEmployee: async () => ({ sub: "u-live", name: "Live Test", role: "Analyst" }) }));
+vi.mock("@/lib/server/identity", () => ({ requireEmployee: async () => ({ sub: "u-live", name: "Live Test", role: "Analyst" }) }));
 vi.mock("@/lib/server/mcp/token-store", () => ({ readTokens: async () => null }));
 
 import { GET as models } from "@/app/api/models/route";

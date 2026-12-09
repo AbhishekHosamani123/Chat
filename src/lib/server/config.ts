@@ -4,41 +4,13 @@ import "server-only";
  * Server configuration, read from environment variables.
  * See README.md and .env.example for every variable.
  * Nothing here is ever sent to the browser.
+ * There is no authentication config: the app is open, all data lives in the browser.
  */
-
-export type AuthMode = "oidc" | "password" | "passcode" | "dev" | "anonymous";
-
-function list(v: string | undefined): string[] {
-  return (v ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-}
 
 export const isProduction = process.env.NODE_ENV === "production";
 
 export function appUrl(): string {
   return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-}
-
-export function authConfig() {
-  const raw = (process.env.AUTH_MODE ?? "").toLowerCase();
-  let mode: AuthMode | null =
-    raw === "oidc" || raw === "password" || raw === "passcode" || raw === "dev" || raw === "anonymous" ? raw : null;
-  // "dev" sign-in is refused in production builds no matter what the env says.
-  if (mode === "dev" && isProduction) mode = null;
-  return {
-    mode,
-    allowedDomains: list(process.env.ALLOWED_EMAIL_DOMAINS),
-    oidc: {
-      issuer: process.env.OIDC_ISSUER ?? "",
-      clientId: process.env.OIDC_CLIENT_ID ?? "",
-      clientSecret: process.env.OIDC_CLIENT_SECRET ?? "",
-      scopes: process.env.OIDC_SCOPES ?? "openid email profile",
-      providerName: process.env.OIDC_PROVIDER_NAME ?? "Company SSO",
-    },
-    passcode: process.env.EMPLOYEE_ACCESS_CODE ?? "",
-  };
 }
 
 export function sessionSecret(): Uint8Array {

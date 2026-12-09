@@ -14,7 +14,7 @@ import { toolLabel, type ToolInfo } from "@/lib/server/mcp/policy";
 import { builtinLabel, builtinTools, isBuiltinTool, isWebTool, runBuiltinTool, type BuiltinResult } from "@/lib/server/web/tools";
 import { readTokens } from "@/lib/server/mcp/token-store";
 import { rateLimit } from "@/lib/server/rate-limit";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 import type { StreamEvent } from "@/lib/shared/types";
 
 export const maxDuration = 300;

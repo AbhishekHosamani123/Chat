@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { handle } from "@/lib/server/http";
 import { listPermittedTools, McpNotConnected, openSession } from "@/lib/server/mcp/client";
-import { requireEmployee } from "@/lib/server/session";
+import { requireEmployee } from "@/lib/server/identity";
 
 /** Tool discovery: the tools this employee may use (read-only) and those ATIL policy blocks. */
 export const GET = handle(async () => {

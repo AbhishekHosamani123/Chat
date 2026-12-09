@@ -7,7 +7,6 @@ import { useLiveQuery } from "dexie-react-hooks";
 import {
   Download,
   FileJson,
-  LogOut,
   Monitor,
   Moon,
   MoreHorizontal,
@@ -287,15 +286,6 @@ function ProfileMenu({ me }: { me: Me }) {
               </button>
             ))}
           </div>
-          <MenuSeparator />
-          <MenuItem
-            onSelect={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
-              window.location.href = "/login";
-            }}
-          >
-            <LogOut /> Sign out
-          </MenuItem>
         </MenuContent>
       </Menu>
     </div>

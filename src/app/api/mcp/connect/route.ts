@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { appUrl, scaleskusConfig } from "@/lib/server/config";
 import { handle } from "@/lib/server/http";
 import { beginAuthorization } from "@/lib/server/mcp/oauth";
-import { randomToken } from "@/lib/server/oidc";
 import { seal } from "@/lib/server/seal";
-import { cookieBase, requireEmployee, whoIs } from "@/lib/server/session";
+import { cookieBase, requireEmployee, whoIs } from "@/lib/server/identity";
 import { auditEvent } from "@/lib/server/mcp/audit";
+
+const randomToken = () => crypto.randomUUID();
 
 /** Starts the employee's ScaleSKUs OAuth sign-in (PKCE). Browser navigates here. */
 export const GET = handle(async () => {

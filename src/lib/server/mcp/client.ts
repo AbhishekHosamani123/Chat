@@ -2,7 +2,7 @@ import "server-only";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { scaleskusConfig } from "../config";
-import { whoIs, type Employee } from "../session";
+import { whoIs, type Employee } from "../identity";
 import { auditToolCall } from "./audit";
 import { refresh } from "./oauth";
 import { filterTools, toolDecision, validateArgs, type ToolInfo } from "./policy";

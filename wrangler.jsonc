@@ -1,5 +1,5 @@
 // Cloudflare Workers config for ATIL AI (built with @opennextjs/cloudflare).
-// Secrets (SESSION_SECRET, AUTH_USERS, …) are NOT here: set them in the Cloudflare
+// Secrets (SESSION_SECRET, …) are NOT here: set them in the Cloudflare
 // dashboard or with `npx wrangler secret put NAME`. See DEPLOY.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -21,11 +21,9 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   // Non-secret settings. Secrets go in the dashboard (Settings → Variables and Secrets).
-  // AUTH_MODE=anonymous: open access, no login required (chats and API keys stay in each
-  // visitor's browser). Set it to password/oidc/passcode to require sign-in again.
+  // The app is open (no login); chats and API keys stay in each visitor's browser.
   "vars": {
     "APP_URL": "https://chat.atil.ltd",
-    "AUTH_MODE": "anonymous",
     "SCALESKUS_BASE_URL": "https://scaleskus.com",
     "SCALESKUS_SCOPES": "mcp:read",
     "VISION_ALLOWED_HOSTS": "api.openai.com,openrouter.ai,generativelanguage.googleapis.com,api.together.xyz,api.groq.com,coarena.ai"
