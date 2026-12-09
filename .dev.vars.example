@@ -1,0 +1,4 @@
+# Local Worker preview only (npm run preview). Copy to .dev.vars - never commit .dev.vars.
+APP_URL=http://localhost:8787
+SESSION_SECRET=
+AUTH_USERS='[]'

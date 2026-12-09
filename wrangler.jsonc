@@ -1,0 +1,31 @@
+// Cloudflare Workers config for ATIL AI (built with @opennextjs/cloudflare).
+// Secrets (SESSION_SECRET, AUTH_USERS, …) are NOT here: set them in the Cloudflare
+// dashboard or with `npx wrangler secret put NAME`. See DEPLOY.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "atil-ai",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  // nodejs_compat: Node APIs used by Next.js and the document parsers.
+  // global_fetch_strictly_public: server-side fetch() can never reach private/internal addresses.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "atil-ai" }],
+  // Serves the app on chat.atil.ltd. Requires the atil.ltd zone to be on the same Cloudflare account.
+  "routes": [{ "pattern": "chat.atil.ltd", "custom_domain": true }],
+  // Turn off the public *.workers.dev URL so the app is reachable only on chat.atil.ltd.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Non-secret settings. Secrets go in the dashboard (Settings → Variables and Secrets).
+  "vars": {
+    "APP_URL": "https://chat.atil.ltd",
+    "AUTH_MODE": "password",
+    "SCALESKUS_BASE_URL": "https://scaleskus.com",
+    "SCALESKUS_SCOPES": "mcp:read",
+    "VISION_ALLOWED_HOSTS": "api.openai.com,openrouter.ai,generativelanguage.googleapis.com,api.together.xyz,api.groq.com,coarena.ai"
+  }
+}

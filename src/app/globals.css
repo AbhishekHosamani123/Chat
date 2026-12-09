@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+/*
+ * ATIL AI design tokens.
+ * Palette, type pairing and motion taken from the ATIL wedding template's design language:
+ * warm cream paper, ink-black type, a single electric-orange accent, blush highlights,
+ * MD Nichrome display + Neue Montreal text, pill buttons and springy "back-out" easing.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #fdf8f5;
+  --paper-2: #f8eee8;
+  --paper-3: #f3e4db;
+  --blush: #f9e2e1;
+  --ink: #17110d;
+  --ink-2: #4a3d35;
+  --muted: #85756b;
+  --line: rgb(23 17 13 / 0.09);
+  --line-strong: rgb(23 17 13 / 0.16);
+  --accent: #ff5400;
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(255 84 0 / 0.1);
+  --surface: #ffffff;
+  --code-bg: #1b1410;
+  --danger: #d4342b;
+  --ok: #1f8a4c;
+  --shadow: 0 0.5em 1.5em rgb(23 17 13 / 0.08);
+  --shadow-lg: 0 0.75em 2.5em rgb(23 17 13 / 0.14);
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #120d0a;
+  --paper-2: #1a1310;
+  --paper-3: #261c17;
+  --blush: #2b1d18;
+  --ink: #fdf8f5;
+  --ink-2: #e5d8cf;
+  --muted: #a89487;
+  --line: rgb(253 248 245 / 0.08);
+  --line-strong: rgb(253 248 245 / 0.16);
+  --accent: #ff6a1f;
+  --accent-ink: #120d0a;
+  --accent-soft: rgb(255 106 31 / 0.14);
+  --surface: #1d1612;
+  --code-bg: #0c0806;
+  --shadow: 0 0.5em 1.5em rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 0.75em 2.5em rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-blush: var(--blush);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-surface: var(--surface);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-text), "Neue Montreal", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), "MD Nichrome", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-soft: var(--shadow);
+  --shadow-lift: var(--shadow-lg);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Thin warm scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Keyboard focus ring for buttons/links. Kept in the base layer so components that draw
+   their own focus state (text fields with outline-none) are not boxed in by it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  textarea:focus-visible,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible {
+    outline: none;
+  }
+}
+
+/* Paper grain (pure CSS, no external assets) */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: radial-gradient(var(--ink) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+
+/* Floating glow orb, as in the template's hero */
+@keyframes orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -18px, 0) scale(1.04); }
+}
+@keyframes orb-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+.orb {
+  animation: orb-float 9s ease-in-out infinite, orb-glow 6s ease-in-out infinite;
+}
+
+/* Streaming caret */
+@keyframes caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+.stream-caret > :last-child::after,
+.stream-caret:empty::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: 0.2em;
+  border-radius: 999px;
+  background: var(--accent);
+  vertical-align: baseline;
+  animation: caret 0.9s ease-in-out infinite;
+}
+
+/* Shimmer text for tool/status lines */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.2s linear infinite;
+}
+
+/* ── Markdown ───────────────────────────────────────── */
+.prose-atil {
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.prose-atil > * + * { margin-top: 0.85em; }
+.prose-atil h1, .prose-atil h2, .prose-atil h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  margin-top: 1.4em;
+}
+.prose-atil h1 { font-size: 1.6rem; }
+.prose-atil h2 { font-size: 1.3rem; }
+.prose-atil h3 { font-size: 1.1rem; }
+.prose-atil h4 { font-weight: 600; }
+.prose-atil ul { list-style: disc; padding-left: 1.4em; }
+.prose-atil ol { list-style: decimal; padding-left: 1.5em; }
+.prose-atil li + li { margin-top: 0.3em; }
+.prose-atil li::marker { color: var(--accent); }
+.prose-atil a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.prose-atil strong { font-weight: 600; }
+.prose-atil blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 0.2em 0 0.2em 1em;
+  color: var(--ink-2);
+  background: var(--accent-soft);
+  border-radius: 0 0.5em 0.5em 0;
+}
+.prose-atil hr { border: none; border-top: 1px solid var(--line-strong); margin: 1.6em 0; }
+.prose-atil :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--paper-3);
+  padding: 0.15em 0.4em;
+  border-radius: 0.4em;
+}
+/* Tables fit the chat width and wrap only between words; when the columns cannot fit, the table
+   scrolls sideways inside its frame instead of breaking words. `overflow-wrap: anywhere` from .prose-atil
+   would let a column shrink to one letter, so cells reset it. */
+.prose-atil table { width: 100%; border-collapse: collapse; font-size: 0.92em; line-height: 1.55; }
+.prose-atil th, .prose-atil td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.6em 0.9em;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+  min-width: 5.5rem;
+}
+.prose-atil th { font-weight: 600; background: var(--paper-2); }
+.prose-atil tr:last-child td { border-bottom: 0; }
+/* Short links ("Apply") stay on one line; long bare URLs may still wrap. */
+.prose-atil td a { overflow-wrap: anywhere; }
+.prose-atil td a:not(:has(*)) { white-space: nowrap; max-width: 14rem; display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.prose-atil tr:hover td { background: var(--accent-soft); }
+.prose-atil img { border-radius: 0.75em; }
+
+/* highlight.js — warm theme on a dark code panel */
+.hljs { color: #f3e4db; background: transparent; }
+.hljs-comment, .hljs-quote { color: #8f7b6e; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-link { color: #ff8a4c; }
+.hljs-string, .hljs-title, .hljs-name, .hljs-type, .hljs-attribute, .hljs-symbol, .hljs-bullet, .hljs-addition, .hljs-template-tag, .hljs-template-variable { color: #f9c79c; }
+.hljs-number, .hljs-meta, .hljs-built_in, .hljs-builtin-name, .hljs-params { color: #f2a6a0; }
+.hljs-variable, .hljs-attr, .hljs-property { color: #ffd7b8; }
+.hljs-deletion { color: #ff6b6b; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: bold; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* The working indicator still moves (slower) so people can tell the assistant is busy. */
+@media (prefers-reduced-motion: reduce) {
+  .think-orb-core, .think-orb-arm, .think-orb-drop {
+    animation-duration: 4s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .shimmer { animation-duration: 3.5s !important; animation-iteration-count: infinite !important; }
+}
+
+/* Radix entry animations (spring "pop" from the template) */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes tip-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.94); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(-4deg); } 50% { transform: rotate(10deg); } }
+
+/* ── Working indicator ("liquid thought", see ThinkingOrb): a pulsing core with two droplets that
+   orbit in opposite directions, drift out and melt back in. Animation longhands on purpose: the
+   CSS minifier turns a shorthand without a name into "animation: none". ── */
+.think-orb {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+.think-orb-hi { stop-color: color-mix(in srgb, var(--accent) 55%, #fff); }
+.think-orb-lo { stop-color: var(--accent); }
+.think-orb-core, .think-orb-arm, .think-orb-drop { transform-origin: 24px 24px; transform-box: view-box; }
+.think-orb-core {
+  animation-name: orb-breathe;
+  animation-duration: 2.4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.think-orb-arm {
+  animation-name: orb-spin;
+  animation-duration: 2.4s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.think-orb-arm-b { animation-duration: 3.6s; animation-direction: reverse; }
+.think-orb-drop {
+  animation-name: orb-drift;
+  animation-duration: 2.4s;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  animation-iteration-count: infinite;
+}
+.think-orb-drop-b { animation-name: orb-drift-b; animation-duration: 1.8s; }
+@keyframes orb-breathe { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.05); } }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+/* Out to the rim (they stretch into a liquid bridge and pinch off), then back into the core. */
+@keyframes orb-drift { 0%, 100% { transform: translateX(0); } 45%, 55% { transform: translateX(19px); } }
+@keyframes orb-drift-b { 0%, 100% { transform: translateY(0) scale(0.85); } 50% { transform: translateY(-18px) scale(1); } }

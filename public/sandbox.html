@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview</title>
+<style>html,body{margin:0;font-family:system-ui,sans-serif;color:#555}.wait{display:flex;height:100vh;align-items:center;justify-content:center;font-size:14px}</style>
+</head>
+<body>
+<div class="wait">Loading preview…</div>
+<script>
+/*
+ * ATIL AI preview sandbox. Loaded in an <iframe sandbox="allow-scripts …"> WITHOUT
+ * allow-same-origin, so this page has an opaque origin: it cannot read the app's cookies,
+ * IndexedDB, keys or DOM. The parent posts {type:"atil-render", lang, code}; we replace this
+ * document with the rendered result. React code is compiled with Babel and its npm imports are
+ * resolved from esm.sh.
+ */
+(function () {
+  var parentWin = window.parent;
+  function fail(msg) { try { parentWin.postMessage({ type: "atil-preview-error", message: String(msg) }, "*"); } catch (e) {} }
+  var ERR = "<script>window.addEventListener('error',function(e){parent.postMessage({type:'atil-preview-error',message:(e.message||'Error')+(e.lineno?' (line '+e.lineno+')':'')},'*')});" +
+    "window.addEventListener('unhandledrejection',function(e){parent.postMessage({type:'atil-preview-error',message:String(e.reason&&e.reason.message||e.reason)},'*')});<\/script>";
+
+  function write(html) { document.open(); document.write(html); document.close(); }
+
+  function renderHtml(code) {
+    var html = /<html[\s>]/i.test(code) ? code : "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'></head><body>" + code + "</body></html>";
+    // Error reporter goes first so it catches errors in the page's own scripts.
+    html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + ERR; }) : ERR + html;
+    write(html);
+  }
+
+  function renderSvg(code) {
+    write("<!doctype html><html><head><meta charset='utf-8'>" + ERR + "<style>html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center;background:#fff}svg{max-width:100%;max-height:100vh;height:auto}</style></head><body>" + code + "</body></html>");
+  }
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("Could not load " + src)); }; document.head.appendChild(s); });
+  }
+
+  var REACT = "18.3.1";
+  function resolve(spec) {
+    if (/^(https?:)?\/\//.test(spec) || spec.charAt(0) === "." || spec.charAt(0) === "/") return spec;
+    if (spec === "react" || spec.indexOf("react/") === 0 || spec === "react-dom" || spec.indexOf("react-dom/") === 0) return spec; // import map
+    return "https://esm.sh/" + spec + "?external=react,react-dom";
+  }
+
+  function renderReact(code) {
+    loadScript("https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js").then(function () {
+      var src = code.replace(/export\s+default\s+(?=(async\s+)?function\b|class\b)/, "const __Default = ")
+        .replace(/export\s+default\s+/, "const __Default = ");
+      // CSS imports have no meaning here.
+      src = src.replace(/^\s*import\s+['"][^'"]+\.css['"];?\s*$/gm, "");
+      var out = window.Babel.transform(src, { presets: [["react", { runtime: "automatic" }], ["typescript", { isTSX: true, allExtensions: true }]], filename: "App.tsx" }).code;
+      out = out.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+)\2/g, function (m, pre, q, spec) { return pre + q + resolve(spec) + q; });
+      var boot = out + "\nimport { createRoot as __createRoot } from 'react-dom/client';\nimport { createElement as __h } from 'react';\n__createRoot(document.getElementById('root')).render(__h(__Default));\n";
+      var map = { imports: {
+        "react": "https://esm.sh/react@" + REACT, "react/": "https://esm.sh/react@" + REACT + "/",
+        "react-dom": "https://esm.sh/react-dom@" + REACT, "react-dom/": "https://esm.sh/react-dom@" + REACT + "/"
+      } };
+      // Build the page with DOM APIs (module scripts written via document.write do not run reliably).
+      window.addEventListener("error", function (e) { fail((e.message || "Error") + (e.lineno ? " (line " + e.lineno + ")" : "")); });
+      window.addEventListener("unhandledrejection", function (e) { fail(e.reason && e.reason.message || e.reason); });
+      document.body.innerHTML = "<div id='root'></div>";
+      document.body.style.cssText = "";
+      var wait = document.querySelector("style"); if (wait) wait.remove();
+      var tw = document.createElement("script"); tw.src = "https://cdn.tailwindcss.com"; document.head.appendChild(tw);
+      var im = document.createElement("script"); im.type = "importmap"; im.textContent = JSON.stringify(map); document.head.appendChild(im);
+      var mod = document.createElement("script"); mod.type = "module"; mod.textContent = boot; document.body.appendChild(mod);
+    }).catch(function (e) { fail(e && e.message || e); document.body.innerHTML = "<div class='wait'>Could not build the preview: " + String(e && e.message || e).replace(/</g, "&lt;") + "</div>"; });
+  }
+
+  var done = false;
+  window.addEventListener("message", function (e) {
+    if (e.source !== parentWin || done) return;
+    var d = e.data || {};
+    if (d.type !== "atil-render" || typeof d.code !== "string") return;
+    done = true;
+    try {
+      if (d.lang === "svg") renderSvg(d.code);
+      else if (d.lang === "react") renderReact(d.code);
+      else renderHtml(d.code);
+    } catch (err) { fail(err && err.message || err); }
+  });
+  parentWin.postMessage({ type: "atil-preview-ready" }, "*");
+})();
+</script>
+</body>
+</html>
