@@ -29,13 +29,13 @@ export default function PrivacySettings() {
     <>
       <PageTitle title="Privacy & Data" description="Where your data lives and how to remove it." />
 
-      <Section title="How ATIL AI handles your data">
+      <Section title="How Rohit AI handles your data">
         <ul className="space-y-3 text-sm text-ink-2">
           {[
             [Database, "Chat history, attachments and extracted text are stored only in this browser (IndexedDB). ATIL has no server copy and no transcript database."],
             [KeyRound, "Your API keys are encrypted with a non-extractable AES-GCM key from Web Crypto and only decrypted for the request that uses them."],
             [ShieldCheck, "Uploaded documents are processed in memory on ATIL's server and discarded immediately — nothing is written to disk."],
-            [ShieldCheck, "ScaleSKUs tool calls are audit-logged (who, which tool, outcome, timing) without chat content, arguments, results or secrets."],
+            [ShieldCheck, "ScaleSKUs and Google Drive/Sheets OAuth tokens are sealed in encrypted httpOnly cookies and tool calls are audit-logged without chat content, arguments, results or secrets."],
           ].map(([Icon, t], i) => {
             const I = Icon as typeof Database;
             return (

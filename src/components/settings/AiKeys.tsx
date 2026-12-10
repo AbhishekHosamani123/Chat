@@ -81,7 +81,7 @@ export function AiKeys({ provider, testBody, onChanged }: { provider: Provider; 
           <a href={provider.keysUrl} target="_blank" rel="noreferrer" className="font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-accent">
             {provider.keysUrl.replace(/^https?:\/\//, "")}
           </a>
-          . Add as many as you like: when one hits its limit, runs out of credit or is rejected, ATIL AI automatically switches to the next and keeps using the one that works. The
+          . Add as many as you like: when one hits its limit, runs out of credit or is rejected, Rohit AI automatically switches to the next and keeps using the one that works. The
           same keys are used for images.
         </>
       }

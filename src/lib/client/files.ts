@@ -17,7 +17,27 @@ export type Pending = {
   error?: string;
   previewUrl?: string;
   attachmentId?: string;
+  isDrive?: boolean;
 };
+
+/** Attaches a file selected from Google Drive (metadata only; server reads content on demand with OAuth token). */
+export async function attachDriveFile(
+  file: { id: string; name: string; mimeType: string; size?: string; webViewLink?: string },
+  conversationId: string,
+): Promise<Attachment> {
+  const base: Attachment = {
+    id: uid(),
+    conversationId,
+    name: file.name,
+    mime: file.mimeType,
+    kind: "document",
+    size: Number(file.size ?? 0) || 0,
+    createdAt: Date.now(),
+    driveFile: { id: file.id, mime: file.mimeType, name: file.name, webViewLink: file.webViewLink },
+  };
+  await db().attachments.add(base);
+  return base;
+}
 
 /** Reads a File, validates its signature locally, and processes it (server for documents). */
 export async function processFile(file: File, conversationId: string, onStatus: (s: string) => void): Promise<Attachment> {
@@ -47,6 +67,9 @@ export async function processFile(file: File, conversationId: string, onStatus: 
   const j = await res.json().catch(() => ({ error: "Processing failed." }));
   if (!res.ok) throw new Error(j.error ?? "Processing failed.");
   base.meta = { pages: j.pages, sheets: j.sheets, warnings: j.warnings, truncated: j.truncated };
+  if (v.kind === "xlsx" || v.kind === "csv") {
+    base.blob = new Blob([bytes], { type: base.mime });
+  }
   if (j.needsOcr) {
     onStatus("Scanned PDF — running OCR…");
     base.text = await ocrPdf(bytes, file.name, onStatus);

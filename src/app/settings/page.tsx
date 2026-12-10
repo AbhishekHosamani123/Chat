@@ -27,7 +27,7 @@ export default function GeneralSettings() {
 
   return (
     <>
-      <PageTitle title="General" description="Your profile, appearance and how ATIL AI responds." />
+      <PageTitle title="General" description="Your profile, appearance and how Rohit AI responds." />
       <Section title="Appearance">
         <Row label="Theme" hint="Light, dark, or follow your system.">
           <div className="flex rounded-full bg-paper-2 p-1">
@@ -52,7 +52,7 @@ export default function GeneralSettings() {
 
       <Section
         title="Web search & research"
-        description="Off by default. When on, ATIL AI decides by itself when to use them from your question — no buttons in the chat."
+        description="Off by default. When on, Rohit AI decides by itself when to use them from your question — no buttons in the chat."
       >
         <Row label="Web search" hint="Searches the internet and reads pages for current information: jobs, news, prices, links. Answers include sources.">
           <Toggle checked={!!prefs?.useWeb} onCheckedChange={(v) => void setPrefs(v ? { useWeb: true } : { useWeb: false, useResearch: false })} />

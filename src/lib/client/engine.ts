@@ -11,7 +11,14 @@ import { addMemory, forgetMemory, getMemory } from "./memory";
 import type { ChatRequest, StreamEvent, WireMessage } from "@/lib/shared/types";
 
 /** Live generation state (one active generation at a time, like ChatGPT). */
-type Live = { conversationId: string; messageId: string; text: string; status?: string; tools: ToolTrace[] } | null;
+type Live = {
+  conversationId: string;
+  messageId: string;
+  text: string;
+  status?: string;
+  tools: ToolTrace[];
+  artifacts: { kind: "sheet"; json: string }[];
+} | null;
 
 let live: Live = null;
 let abort: AbortController | null = null;
@@ -98,9 +105,10 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
     model: prefs.model,
     status: "streaming",
     tools: [],
+    artifacts: [],
   };
   await db().messages.add(assistant);
-  setLive({ conversationId, messageId: assistant.id, text: "", tools: [], status: undefined });
+  setLive({ conversationId, messageId: assistant.id, text: "", tools: [], artifacts: [], status: undefined });
 
   const finish = async (patch: Partial<Message>) => {
     await db().messages.update(assistant.id, patch);
@@ -142,6 +150,7 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
   abort = new AbortController();
   let text = "";
   const tools: ToolTrace[] = [];
+  const artifacts: { kind: "sheet"; json: string }[] = [];
   const notes: string[] = [];
   try {
     // ── Context planning
@@ -181,8 +190,10 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
     }
 
     const lastId = send.at(-1)?.id;
-    const wire: WireMessage[] = [];
-    for (const cm of send) {
+    const wire: WireMessage[] = new Array(send.length);
+    let base64Budget = 15_000_000;
+    for (let idx = send.length - 1; idx >= 0; idx--) {
+      const cm = send[idx];
       const m = history.find((h) => h.id === cm.id)!;
       const w: WireMessage = { role: m.role as "user" | "assistant", content: m.content };
       if (m.role === "user" && m.attachmentIds.length) {
@@ -190,14 +201,42 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
         for (const id of m.attachmentIds) {
           const a = atts.get(id);
           if (!a) continue;
-          if (a.kind === "document") w.attachments.push({ id: a.id, kind: "document", name: a.name, mime: a.mime, text: a.text ?? "" });
-          else {
+          if (a.kind === "document") {
+            let fileBase64: string | undefined;
+            if (a.blob && (/\.(xlsx|csv)$/i.test(a.name) || a.mime.includes("spreadsheetml") || a.mime === "text/csv")) {
+              const estB64 = Math.ceil((a.blob.size * 4) / 3) + 4;
+              if (estB64 <= base64Budget) {
+                try {
+                  const url = await blobToDataUrl(a.blob);
+                  const comma = url.indexOf(",");
+                  if (comma >= 0) {
+                    const b64 = url.slice(comma + 1);
+                    if (b64.length <= base64Budget) {
+                      fileBase64 = b64;
+                      base64Budget -= b64.length;
+                    }
+                  }
+                } catch {
+                  /* fallback to extracted text */
+                }
+              }
+            }
+            w.attachments.push({
+              id: a.id,
+              kind: "document",
+              name: a.name,
+              mime: a.mime,
+              text: a.text ?? "",
+              ...(fileBase64 ? { fileBase64 } : {}),
+              ...(a.driveFile ? { driveFile: a.driveFile } : {}),
+            });
+          } else {
             const needsAnalysis = !a.analysis && m.id === lastId && a.blob;
             w.attachments.push({ id: a.id, kind: "image", name: a.name, mime: a.mime, analysis: a.analysis, dataUrl: needsAnalysis ? await blobToDataUrl(a.blob!) : undefined });
           }
         }
       }
-      wire.push(w);
+      wire[idx] = w;
     }
 
     // Optional separate vision key; without one the server reuses the AI key when the vision
@@ -212,6 +251,8 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
       summary,
       messages: wire,
       useTools: prefs.useScaleskus,
+      useGoogle: prefs.useGoogle,
+      googleWrite: prefs.googleWrite,
       useWeb: prefs.useWeb,
       useResearch: prefs.useResearch,
       research: opts.research || undefined,
@@ -264,6 +305,10 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
             setLive({ ...live!, tools: [...tools] });
             break;
           }
+          case "sheet_artifact":
+            artifacts.push({ kind: "sheet", json: ev.json });
+            setLive({ ...live!, artifacts: [...artifacts] });
+            break;
           case "memory":
             if (ev.action === "save") {
               if (await addMemory(ev.text, "ai")) notes.push(`Memory updated: ${ev.text}`);
@@ -308,12 +353,12 @@ async function generate(conversationId: string, opts: SendOptions = {}) {
           : { ...errored, message: `All ${keys.length} of your API keys failed. Last error: ${errored.message}` };
     }
     if (skipped.length && !errored) notes.push(`Answered with another API key: ${skipped.length === 1 ? "your previous key" : `${skipped.length} of your keys`} hit a limit or was refused.`);
-    if (errored) await finish({ status: "error", error: errored.message, errorCode: errored.code, content: text, tools, notes });
-    else await finish({ status: finishReason === "aborted" ? "stopped" : "complete", content: text, tools, notes });
+    if (errored) await finish({ status: "error", error: errored.message, errorCode: errored.code, content: text, tools, artifacts, notes });
+    else await finish({ status: finishReason === "aborted" ? "stopped" : "complete", content: text, tools, artifacts, notes });
     if (!errored) void maybeTitle(conversationId, apiKey, prefs.model, lowestEffort(prefs), baseUrl);
   } catch (e) {
-    if ((e as Error).name === "AbortError") await finish({ status: "stopped", content: text, tools, notes });
-    else await finish({ status: "error", error: (e as Error).message || "Network error.", content: text, tools, notes });
+    if ((e as Error).name === "AbortError") await finish({ status: "stopped", content: text, tools, artifacts, notes });
+    else await finish({ status: "error", error: (e as Error).message || "Network error.", content: text, tools, artifacts, notes });
   }
 }
 

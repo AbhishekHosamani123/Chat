@@ -70,7 +70,7 @@ const MAINTENANCE_HTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>ATIL AI · Under construction</title>
+<title>Rohit AI · Under construction</title>
 <style>
   *{box-sizing:border-box;margin:0}
   html,body{height:100%}
@@ -91,8 +91,8 @@ const MAINTENANCE_HTML = `<!DOCTYPE html>
 <main>
   <div class="dot"></div>
   <h1>We're building something new</h1>
-  <p>ATIL AI is under construction right now. We'll be back soon. Thank you for your patience.</p>
-  <span class="tag">ATIL · Under construction</span>
+  <p>Rohit AI is under construction right now. We'll be back soon. Thank you for your patience.</p>
+  <span class="tag">Rohit AI · Under construction</span>
 </main>
 </body>
 </html>`;

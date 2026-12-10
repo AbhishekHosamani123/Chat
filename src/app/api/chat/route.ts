@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { LIMITS, AI, scaleskusConfig } from "@/lib/server/config";
+import { LIMITS, AI, scaleskusConfig, googleConfig } from "@/lib/server/config";
 import { handle, readKeyHeader, rateKey, requireHttps } from "@/lib/server/http";
 import { ProviderError, streamCompletion, type OaiMessage, type OaiTool, type OaiToolCall } from "@/lib/server/ai/provider";
 import { renderUserContent, systemPrompt, wrapToolResult } from "@/lib/server/ai/prompts";
@@ -13,6 +13,11 @@ import { executeTool, listPermittedTools, openSession, type McpSession } from "@
 import { toolLabel, type ToolInfo } from "@/lib/server/mcp/policy";
 import { builtinLabel, builtinTools, isBuiltinTool, isWebTool, runBuiltinTool, type BuiltinResult } from "@/lib/server/web/tools";
 import { readTokens } from "@/lib/server/mcp/token-store";
+import { googleHasWriteScope } from "@/lib/server/google/client";
+import { readGoogleTokens } from "@/lib/server/google/token-store";
+import { googleToolLabel, googleTools, isGoogleTool, runGoogleTool } from "@/lib/server/google/tools";
+import { parseBufferToWorkbook, parseCsvTextToWorkbook, WorkbookRegistry } from "@/lib/server/sheets/engine";
+import { isSheetTool, runSheetTool, SHEET_TOOLS, sheetToolLabel } from "@/lib/server/sheets/tools";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { requireEmployee } from "@/lib/server/identity";
 import type { StreamEvent } from "@/lib/shared/types";
@@ -27,6 +32,15 @@ const Attachment = z.object({
   text: z.string().max(LIMITS.maxExtractChars).optional(),
   dataUrl: z.string().max(14_000_000).optional(),
   analysis: z.string().max(40_000).optional(),
+  fileBase64: z.string().max(21_000_000).optional(),
+  driveFile: z
+    .object({
+      id: z.string().max(140),
+      mime: z.string().max(200),
+      name: z.string().max(260),
+      webViewLink: z.string().max(600).optional(),
+    })
+    .optional(),
 });
 const Body = z.object({
   model: z.string().min(1).max(200),
@@ -39,6 +53,8 @@ const Body = z.object({
     .min(1)
     .max(200),
   useTools: z.boolean(),
+  useGoogle: z.boolean().optional(),
+  googleWrite: z.boolean().optional(),
   /** Web search on (Settings → General). Admins can turn it off for everyone with WEB_SEARCH=off. */
   useWeb: z.boolean().optional(),
   /** Deep Research on (Settings → General); only used with web search. */
@@ -78,6 +94,13 @@ export const POST = handle(async (req: Request) => {
       mcp = null;
     }
   }
+
+  // ── Google Drive & Sheets connection check
+  const gc = googleConfig();
+  const googleTokens = gc.enabled ? await readGoogleTokens(employee.sub) : null;
+  const googleConnected = !!googleTokens;
+  const googleActive = googleConnected && body.useGoogle !== false;
+  const googleCanWrite = googleActive && body.googleWrite !== false && googleHasWriteScope(googleTokens!);
 
   const upstream = new AbortController();
   req.signal.addEventListener("abort", () => upstream.abort());
@@ -121,14 +144,52 @@ export const POST = handle(async (req: Request) => {
           }
         }
 
+        // ── Heavy spreadsheet registry: register any uploaded .xlsx / .csv attachments in this conversation
+        const registry = new WorkbookRegistry();
+        let hasSpreadsheetAttachment = false;
+        let hasDriveAttachment = false;
+        for (const m of msgs) {
+          for (const a of m.attachments ?? []) {
+            if (a.driveFile) hasDriveAttachment = true;
+            const lower = a.name.toLowerCase();
+            const isXlsx = lower.endsWith(".xlsx") || a.mime.includes("spreadsheetml");
+            const isCsv = lower.endsWith(".csv") || a.mime === "text/csv" || a.mime === "application/csv";
+            if (!isXlsx && !isCsv) continue;
+            hasSpreadsheetAttachment = true;
+            try {
+              if (a.fileBase64) {
+                const buf = Buffer.from(a.fileBase64, "base64");
+                const wb = await parseBufferToWorkbook(buf, isCsv ? "csv" : "xlsx", {
+                  id: a.id,
+                  title: a.name,
+                  source: `attachment:${a.name}`,
+                });
+                registry.register(wb);
+              } else if (a.text) {
+                const wb = await parseCsvTextToWorkbook(a.text, {
+                  id: a.id,
+                  title: a.name,
+                  source: `attachment:${a.name}`,
+                });
+                registry.register(wb);
+              }
+            } catch {
+              /* ignore malformed fallback */
+            }
+          }
+        }
+
         // Web search and Deep Research are settings (off by default). When on, they are used by
         // themselves whenever the question needs them.
         const intent = detectIntent(last.content);
         const webTools = builtinTools({ web: body.useWeb === true, memory: body.memories !== undefined });
         const webAvailable = webTools.some((t) => isWebTool(t.function.name));
         const research = webAvailable && body.useResearch === true && (!!body.research || intent.research);
+        const sheetPromptHint = /\b(excel|xlsx|csv|spreadsheet|sheet|pivot|vlookup|xlookup|workbook|google sheet)\b/i.test(last.content);
+        const sheetToolsAvailable = hasSpreadsheetAttachment || hasDriveAttachment || googleActive || sheetPromptHint;
+        const gTools = googleActive ? googleTools(googleCanWrite) : [];
         const mcpTools: OaiTool[] = permitted
-          .filter((t) => !isBuiltinTool(t.name))
+          .filter((t) => !isBuiltinTool(t.name) && !isSheetTool(t.name) && !isGoogleTool(t.name))
           .map((t) => ({
             type: "function",
             function: {
@@ -137,13 +198,22 @@ export const POST = handle(async (req: Request) => {
               parameters: (t.inputSchema as Record<string, unknown>) ?? { type: "object", properties: {} },
             },
           }));
-        const tools: OaiTool[] = [...webTools, ...mcpTools];
+        const tools: OaiTool[] = [
+          ...webTools,
+          ...(sheetToolsAvailable ? SHEET_TOOLS : []),
+          ...gTools,
+          ...mcpTools,
+        ];
 
         const messages: OaiMessage[] = [
           {
             role: "system",
             content: systemPrompt({
               toolsAvailable: mcpTools.length > 0,
+              googleAvailable: googleActive,
+              googleConnected,
+              googleCanWrite,
+              sheetToolsAvailable,
               webAvailable,
               research,
               mustSearch: webAvailable && (intent.web || research),
@@ -194,7 +264,9 @@ export const POST = handle(async (req: Request) => {
           if (!calls.length) break;
 
           messages.push({ role: "assistant", content: text || null, tool_calls: calls });
-          if (round === 0 && mcp && calls.some((c) => !isBuiltinTool(c.function.name))) send({ type: "status", text: "Connecting to ScaleSKUs…" });
+          if (round === 0 && mcp && calls.some((c) => !isBuiltinTool(c.function.name) && !isSheetTool(c.function.name) && !isGoogleTool(c.function.name))) {
+            send({ type: "status", text: "Connecting to ScaleSKUs…" });
+          }
           // Independent calls (e.g. several searches) run in parallel; results go back in call order.
           const prepared = calls.map((call) => {
             let args: unknown = {};
@@ -203,26 +275,53 @@ export const POST = handle(async (req: Request) => {
             } catch {
               args = null;
             }
-            const web = isBuiltinTool(call.function.name);
-            send({
-              type: "tool_start",
-              id: call.id,
-              name: call.function.name,
-              label: web ? builtinLabel(call.function.name, args) : toolLabel(call.function.name),
-              source: web ? (isWebTool(call.function.name) ? "web" : "tool") : "scaleskus",
-            });
-            return { call, args, web };
+            const name = call.function.name;
+            const builtin = isBuiltinTool(name);
+            const sheet = isSheetTool(name);
+            const google = isGoogleTool(name);
+            const label = builtin
+              ? builtinLabel(name, args)
+              : sheet
+                ? sheetToolLabel(name, args)
+                : google
+                  ? googleToolLabel(name, args)
+                  : toolLabel(name);
+            const source: StreamEvent["type"] extends never ? never : "web" | "scaleskus" | "google" | "sheets" | "tool" = builtin
+              ? isWebTool(name)
+                ? "web"
+                : "tool"
+              : sheet
+                ? "sheets"
+                : google
+                  ? "google"
+                  : "scaleskus";
+            send({ type: "tool_start", id: call.id, name, label, source });
+            return { call, args, builtin, sheet, google };
           });
           const results = await Promise.all(
-            prepared.map(async ({ call, args, web }) => {
+            prepared.map(async ({ call, args, builtin, sheet, google }) => {
+              const objArgs = (args && typeof args === "object" && !Array.isArray(args) ? args : {}) as Record<string, unknown>;
               const r: BuiltinResult =
                 args === null
                   ? { ok: false, text: "The tool arguments were not valid JSON." }
-                  : web
+                  : builtin
                     ? await runBuiltinTool(call.function.name, args, upstream.signal)
-                    : mcp
-                      ? await executeTool(mcp, employee, permitted, call.function.name, args)
-                      : { ok: false, text: `The tool ${call.function.name} is not available.` };
+                    : sheet
+                      ? await runSheetTool(
+                          {
+                            registry,
+                            employee,
+                            googleEnabled: googleActive,
+                            onArtifact: (json) => send({ type: "sheet_artifact", json }),
+                          },
+                          call.function.name,
+                          objArgs,
+                        )
+                      : google
+                        ? await runGoogleTool({ employee, registry, allowWrite: googleCanWrite }, call.function.name, objArgs)
+                        : mcp
+                          ? await executeTool(mcp, employee, permitted, call.function.name, args)
+                          : { ok: false, text: `The tool ${call.function.name} is not available.` };
               if (r.memory) send({ type: "memory", action: r.memory.action, text: r.memory.text });
               send({ type: "tool_end", id: call.id, name: call.function.name, ok: r.ok });
               return { call, r };

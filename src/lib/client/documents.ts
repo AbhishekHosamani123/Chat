@@ -26,7 +26,7 @@ export function docTitle(md: string): string {
 }
 
 export function docFileName(title: string, ext: "docx" | "pdf") {
-  const base = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "ATIL AI document";
+  const base = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Rohit AI document";
   return `${base}.${ext}`;
 }
 
@@ -161,7 +161,7 @@ export async function buildDocx(md: string, title: string): Promise<Blob> {
   }));
 
   const doc = new Document({
-    creator: "ATIL AI",
+    creator: "Rohit AI",
     title,
     numbering: { config: numbering },
     styles: {
@@ -273,7 +273,7 @@ export function buildPdfDefinition(md: string, title: string): import("pdfmake/i
   };
 
   return {
-    info: { title, creator: "ATIL AI" },
+    info: { title, creator: "Rohit AI" },
     pageSize: "A4",
     pageMargins: [40, 48, 40, 52],
     defaultStyle: { font: "Roboto", fontSize: 10.5, lineHeight: 1.25, color: "#1A1410" },

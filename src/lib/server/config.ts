@@ -57,6 +57,23 @@ export function scaleskusConfig() {
   };
 }
 
+export function googleConfig() {
+  const clientId = (process.env.GOOGLE_CLIENT_ID ?? "").trim();
+  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET ?? "").trim();
+  const readOnly = (process.env.GOOGLE_READ_ONLY ?? "").toLowerCase() === "true";
+  const defaultScopes = readOnly
+    ? "openid email https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets.readonly"
+    : "openid email https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file";
+  return {
+    enabled: clientId.length > 0 && clientSecret.length > 0,
+    clientId,
+    clientSecret,
+    readOnly,
+    scope: (process.env.GOOGLE_SCOPES ?? defaultScopes).trim(),
+    timeoutMs: Number(process.env.GOOGLE_TIMEOUT_MS ?? 30_000),
+  };
+}
+
 export const LIMITS = {
   maxFileBytes: Number(process.env.MAX_UPLOAD_MB ?? 15) * 1024 * 1024,
   maxImageBytes: 10 * 1024 * 1024,

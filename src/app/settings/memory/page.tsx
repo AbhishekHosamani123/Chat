@@ -21,14 +21,14 @@ export default function MemorySettings() {
     if (await addMemory(t, "user")) {
       setDraft("");
       toast.success("Added to memory");
-    } else toast.message("ATIL AI already remembers that.");
+    } else toast.message("Rohit AI already remembers that.");
   };
 
   return (
     <>
       <PageTitle
         title="Memory"
-        description="ATIL AI remembers useful facts about you across chats — your role, goals, skills and preferences — so answers get more personal over time. Memories are stored only in this browser."
+        description="Rohit AI remembers useful facts about you across chats — your role, goals, skills and preferences — so answers get more personal over time. Memories are stored only in this browser."
       />
 
       <Section title="Use memory">
@@ -64,7 +64,7 @@ export default function MemorySettings() {
         {mem && mem.items.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-paper-2 px-4 py-10 text-center text-sm text-muted">
             <Brain className="size-7 text-accent" />
-            Nothing saved yet. Tell ATIL AI about yourself in a chat — or say “remember that …”.
+            Nothing saved yet. Tell Rohit AI about yourself in a chat — or say “remember that …”.
           </div>
         )}
 
@@ -113,7 +113,7 @@ export default function MemorySettings() {
         </ul>
       </Section>
 
-      <Modal open={confirmClear} onOpenChange={setConfirmClear} title="Clear all memories?" description="ATIL AI will forget everything it has saved about you. This cannot be undone.">
+      <Modal open={confirmClear} onOpenChange={setConfirmClear} title="Clear all memories?" description="Rohit AI will forget everything it has saved about you. This cannot be undone.">
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmClear(false)}>
             Cancel

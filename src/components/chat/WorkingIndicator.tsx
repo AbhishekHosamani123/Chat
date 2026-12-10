@@ -48,6 +48,7 @@ export function activityLabel(tools: ToolTrace[], status: string | undefined, ha
     if (t.name === "get_current_time") return "Checking the date and time";
     if (t.name === "save_memory" || t.name === "forget_memory") return "Updating memory";
     if (t.source === "scaleskus") return "Fetching your ScaleSKUs data";
+    if (t.source === "google" || t.source === "sheets") return t.label.length > 60 ? `${t.label.slice(0, 57)}…` : t.label;
     return t.label.length > 60 ? `${t.label.slice(0, 57)}…` : t.label;
   }
   if (status) {

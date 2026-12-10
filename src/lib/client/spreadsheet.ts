@@ -88,13 +88,13 @@ export function parseSpreadsheet(json: string): SpreadsheetSpec {
       .map((r) => r.slice(0, MAX_COLS).map((v) => (isCell(v) ? v : v === undefined ? null : JSON.stringify(v))));
     return { name: sheetName(sh.name, i, used), columns, rows };
   });
-  const filename = (typeof d.filename === "string" ? d.filename : "ATIL AI export").replace(/\.xlsx$/i, "");
+  const filename = (typeof d.filename === "string" ? d.filename : "Rohit AI export").replace(/\.xlsx$/i, "");
   return { filename, sheets };
 }
 
 /** Safe file name for downloads. */
 export function fileName(name: string) {
-  const base = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "ATIL AI export";
+  const base = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "Rohit AI export";
   return `${base}.xlsx`;
 }
 
@@ -161,7 +161,10 @@ export async function buildWorkbook(spec: SpreadsheetSpec) {
     );
     ws["!cols"] = widths(aoa);
     formatColumns(XLSX, ws, s);
-    if (s.columns.length && aoa.length > 1) ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: s.columns.length - 1 } }) };
+    if (s.columns.length && aoa.length > 1) {
+      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: s.columns.length - 1 } }) };
+      (ws as Record<string, unknown>)["!views"] = [{ state: "frozen", ySplit: 1 }];
+    }
     XLSX.utils.book_append_sheet(wb, ws, s.name);
   }
   return { XLSX, wb };
@@ -173,7 +176,7 @@ export async function downloadSpreadsheet(spec: SpreadsheetSpec) {
 }
 
 /** Turns a table shown in an answer into an Excel file (numbers like "1,234.50" or "12%" become numbers). */
-export async function downloadTable(table: HTMLTableElement, name = "ATIL AI table") {
+export async function downloadTable(table: HTMLTableElement, name = "Rohit AI table") {
   const XLSX = await import("xlsx");
   const ws = XLSX.utils.table_to_sheet(table, { raw: false });
   const range = XLSX.utils.decode_range(ws["!ref"] ?? "A1");

@@ -110,7 +110,7 @@ export default function AiSettings() {
     <>
       <PageTitle
         title="AI Provider"
-        description="ATIL AI uses your own API key and your own credits (BYOK). Keys are encrypted in this browser with Web Crypto and sent to ATIL's backend over HTTPS only for the request that needs them — never stored on ATIL servers. There is no company fallback key."
+        description="Rohit AI uses your own API key and your own credits (BYOK). Keys are encrypted in this browser with Web Crypto and sent to the backend over HTTPS only for the request that needs them — never stored on our servers. There is no company fallback key."
       />
 
       <AiKeys

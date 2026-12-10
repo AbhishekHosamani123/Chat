@@ -87,9 +87,9 @@ export async function exportConversation(id: string, format: "md" | "json"): Pro
     };
     return { filename: `${safe}.json`, data: JSON.stringify(data, null, 2), mime: "application/json" };
   }
-  const lines = [`# ${c.title}`, "", `_Exported from ATIL AI · ${new Date().toLocaleString()} · model ${c.model}_`, ""];
+  const lines = [`# ${c.title}`, "", `_Exported from Rohit AI · ${new Date().toLocaleString()} · model ${c.model}_`, ""];
   for (const m of msgs) {
-    lines.push(`## ${m.role === "user" ? "You" : "ATIL AI"} · ${new Date(m.createdAt).toLocaleString()}`, "");
+    lines.push(`## ${m.role === "user" ? "You" : "Rohit AI"} · ${new Date(m.createdAt).toLocaleString()}`, "");
     const names = m.attachmentIds.map((aid) => byId.get(aid)?.name).filter(Boolean);
     if (names.length) lines.push(`_Attachments: ${names.join(", ")}_`, "");
     if (m.tools?.length) lines.push(`_ScaleSKUs tools used: ${m.tools.map((t) => t.name).join(", ")}_`, "");

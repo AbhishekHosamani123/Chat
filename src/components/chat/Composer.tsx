@@ -2,10 +2,11 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ModelPicker } from "./ModelPicker";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, FileSpreadsheet, FileText, Loader2, Paperclip, Square, X, AlertCircle, Plug, Mic, MicOff } from "lucide-react";
+import { ArrowUp, FileSpreadsheet, FileText, HardDrive, Loader2, Paperclip, Square, X, AlertCircle, Plug, Mic, MicOff } from "lucide-react";
 import { db } from "@/lib/client/db";
-import { MAX_FILES, formatBytes, processFile, type Pending } from "@/lib/client/files";
+import { MAX_FILES, attachDriveFile, formatBytes, processFile, type Pending } from "@/lib/client/files";
 import { ACCEPT_ATTR, extOf } from "@/lib/shared/filetype";
+import { DrivePickerModal, type DrivePickerFile } from "./DrivePickerModal";
 import { Tip } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -32,12 +33,14 @@ type Props = {
   onSend: (text: string, attachmentIds: string[], opts?: { research?: boolean }) => Promise<boolean>;
   onStop: () => void;
   scaleskus: { connected: boolean; enabled: boolean; onToggle: () => void } | null;
+  google?: { connected: boolean; enabled: boolean; onToggle: () => void } | null;
   placeholder?: string;
 };
 
-export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ busy, disabled, onSend, onStop, scaleskus, placeholder }, ref) {
+export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ busy, disabled, onSend, onStop, scaleskus, google, placeholder }, ref) {
   const [text, setText] = useState("");
   const [items, setItems] = useState<Pending[]>([]);
+  const [driveOpen, setDriveOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const recog = useRef<SpeechRec | null>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -78,6 +81,35 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ bu
   );
 
   useImperativeHandle(ref, () => ({ addFiles, focus: () => ta.current?.focus() }), [addFiles]);
+
+  const addDrive = useCallback(
+    async (f: DrivePickerFile) => {
+      if (items.length >= MAX_FILES) {
+        toast.error(`You can attach up to ${MAX_FILES} files per message.`);
+        return;
+      }
+      const localId = crypto.randomUUID();
+      setItems((cur) => [
+        ...cur,
+        {
+          localId,
+          name: f.name,
+          size: Number(f.size ?? 0) || 0,
+          kind: "document",
+          status: "processing",
+          progress: "Linking Drive file…",
+          isDrive: true,
+        },
+      ]);
+      try {
+        const a = await attachDriveFile(f, "draft");
+        setItems((cur) => cur.map((x) => (x.localId === localId ? { ...x, status: "ready", attachmentId: a.id, progress: undefined } : x)));
+      } catch (e) {
+        setItems((cur) => cur.map((x) => (x.localId === localId ? { ...x, status: "error", error: (e as Error).message, progress: undefined } : x)));
+      }
+    },
+    [items.length],
+  );
 
   const remove = async (p: Pending) => {
     if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
@@ -188,7 +220,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ bu
                           <span className="max-w-44 min-w-0">
                             <span className="block truncate text-sm font-medium">{p.name}</span>
                             <span className={cn("block truncate text-xs", p.status === "error" ? "text-danger" : "text-muted")} title={p.error}>
-                              {p.status === "error" ? p.error : p.progress ?? `${extOf(p.name).toUpperCase()} · ${formatBytes(p.size)}`}
+                              {p.status === "error" ? p.error : p.progress ?? (p.isDrive ? "Google Drive" : `${extOf(p.name).toUpperCase()} · ${formatBytes(p.size)}`)}
                             </span>
                           </span>
                         </>
@@ -232,7 +264,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ bu
               addFiles(files);
             }
           }}
-          placeholder={placeholder ?? (listening ? "Listening…" : "Message ATIL AI")}
+          placeholder={placeholder ?? (listening ? "Listening…" : "Message Rohit AI")}
           aria-label="Message"
           className="block max-h-60 w-full resize-none bg-transparent px-5 pb-2 pt-4 text-[15px] leading-relaxed outline-none placeholder:text-muted/80 focus-visible:outline-none disabled:opacity-60"
         />
@@ -259,6 +291,33 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ bu
               <Paperclip className="size-[18px]" />
             </button>
           </Tip>
+          {google?.connected && (
+            <Tip label="Attach from Google Drive">
+              <button
+                onClick={() => setDriveOpen(true)}
+                disabled={disabled}
+                aria-label="Attach from Google Drive"
+                className="grid size-9 place-items-center rounded-full text-ink-2 transition duration-300 hover:bg-paper-2 hover:text-ink"
+              >
+                <HardDrive className="size-[18px]" />
+              </button>
+            </Tip>
+          )}
+          {google && (
+            <Tip label={google.connected ? (google.enabled ? "Google Drive & Sheets on" : "Google Drive & Sheets off") : "Connect Google Drive & Sheets in Settings"}>
+              <button
+                onClick={google.onToggle}
+                className={cn(
+                  "flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition duration-300",
+                  google.connected && google.enabled ? "border-accent/30 bg-accent-soft text-accent" : "border-line text-muted hover:text-ink",
+                )}
+              >
+                <HardDrive className="size-3.5" />
+                Drive & Sheets
+                <span className={cn("size-1.5 rounded-full", google.connected ? (google.enabled ? "bg-accent" : "bg-muted") : "bg-muted/50")} />
+              </button>
+            </Tip>
+          )}
           {scaleskus && (
             <Tip label={scaleskus.connected ? (scaleskus.enabled ? "ScaleSKUs tools on" : "ScaleSKUs tools off") : "Connect ScaleSKUs in Settings"}>
               <button
@@ -325,8 +384,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer({ bu
         </div>
       </motion.div>
       <p className="mt-2 text-center text-[11px] text-muted">
-        ATIL AI can make mistakes. Check important info.
+        Rohit AI can make mistakes. Check important info.
       </p>
+      <DrivePickerModal open={driveOpen} onOpenChange={setDriveOpen} onPick={(f) => void addDrive(f)} />
     </div>
   );
 });

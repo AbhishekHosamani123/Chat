@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { Check, Copy, Download, FileSpreadsheet, FileText, Loader2, X } from "lucide-react";
+import { Check, Copy, Download, FileSpreadsheet, FileText, Loader2, Sheet, X } from "lucide-react";
 import { toast } from "sonner";
 import { closePanel, type PanelContent } from "@/lib/client/panel";
 import { columnFormat, computeSheets, downloadCsv, downloadSpreadsheet, fileName, formatNumber, parseSpreadsheet, type SpreadsheetSpec } from "@/lib/client/spreadsheet";
 import { docTitle, downloadDocx, downloadPdf, wordCount } from "@/lib/client/documents";
 import { colLetter, isError, type ErrorValue, type Value } from "@/lib/client/formula";
 import { cn } from "@/lib/utils";
+import { useApp } from "./AppContext";
+import { exportSpecToGoogleSheets } from "./SpreadsheetCard";
 import { Markdown } from "./Markdown";
 import { PreviewView } from "./PreviewView";
 
@@ -49,7 +51,17 @@ function Header({ icon, title, sub, children }: { icon: React.ReactNode; title: 
   );
 }
 
-export function ActionButton({ onClick, children, primary }: { onClick: () => Promise<void> | void; children: React.ReactNode; primary?: boolean }) {
+export function ActionButton({
+  onClick,
+  children,
+  primary,
+  icon,
+}: {
+  onClick: () => Promise<void> | void;
+  children: React.ReactNode;
+  primary?: boolean;
+  icon?: React.ReactNode;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -60,7 +72,7 @@ export function ActionButton({ onClick, children, primary }: { onClick: () => Pr
         try {
           await onClick();
         } catch (e) {
-          toast.error(`Download failed: ${(e as Error).message}`);
+          toast.error(`Action failed: ${(e as Error).message}`);
         } finally {
           setBusy(false);
         }
@@ -70,7 +82,7 @@ export function ActionButton({ onClick, children, primary }: { onClick: () => Pr
         primary ? "bg-accent text-accent-ink hover:brightness-110" : "border border-line-strong hover:bg-paper-2",
       )}
     >
-      {busy ? <Loader2 className="size-3.5 animate-spin" /> : primary ? <Download className="size-3.5" /> : null}
+      {busy ? <Loader2 className="size-3.5 animate-spin" /> : (icon ?? (primary ? <Download className="size-3.5" /> : null))}
       {children}
     </button>
   );
@@ -78,7 +90,10 @@ export function ActionButton({ onClick, children, primary }: { onClick: () => Pr
 
 // ── Spreadsheet ─────────────────────────────────────────────────────────────
 
+const PREVIEW_ROW_CAP = 500;
+
 function SheetView({ json }: { json: string }) {
+  const { google } = useApp();
   const parsed = useMemo(() => {
     try {
       return { spec: parseSpreadsheet(json) };
@@ -132,6 +147,11 @@ function SheetView({ json }: { json: string }) {
         title={fileName(spec.filename)}
         sub={`${spec.sheets.length === 1 ? "1 sheet" : `${spec.sheets.length} sheets`} · ${rows.toLocaleString()} rows in “${s.name}”`}
       >
+        {google?.connected && google?.canWrite && (
+          <ActionButton icon={<Sheet className="size-3.5" />} onClick={() => exportSpecToGoogleSheets(spec)}>
+            Google Sheets
+          </ActionButton>
+        )}
         <ActionButton onClick={() => downloadCsv(spec, sheet)}>CSV</ActionButton>
         <ActionButton primary onClick={() => downloadSpreadsheet(spec)}>
           Excel
@@ -172,7 +192,7 @@ function SheetView({ json }: { json: string }) {
                 ))}
               </tr>
             )}
-            {s.rows.map((row, ri) => {
+            {s.rows.slice(0, PREVIEW_ROW_CAP).map((row, ri) => {
               const r = ri + (s.columns.length ? 1 : 0);
               return (
                 <tr key={ri}>
@@ -202,6 +222,11 @@ function SheetView({ json }: { json: string }) {
             })}
           </tbody>
         </table>
+        {s.rows.length > PREVIEW_ROW_CAP && (
+          <div className="border-t border-line bg-paper-2/60 px-4 py-2.5 text-xs text-muted">
+            Showing first {PREVIEW_ROW_CAP.toLocaleString()} of {s.rows.length.toLocaleString()} rows in preview — use <strong>Excel</strong>, <strong>CSV</strong>, or <strong>Google Sheets</strong> above for the complete dataset.
+          </div>
+        )}
       </div>
 
       {/* Sheet tabs, like Excel */}

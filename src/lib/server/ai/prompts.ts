@@ -3,6 +3,14 @@ import type { WireMessage } from "@/lib/shared/types";
 export function systemPrompt(opts: {
   /** ScaleSKUs MCP tools are offered in this request. */
   toolsAvailable: boolean;
+  /** Google Drive & Google Sheets tools are offered in this request. */
+  googleAvailable?: boolean;
+  /** Google Drive & Sheets is connected (even if toggled off for this request). */
+  googleConnected?: boolean;
+  /** Google Sheets write tools (create/write/manage) are enabled. */
+  googleCanWrite?: boolean;
+  /** Server-side heavy Excel/spreadsheet tools are offered in this request. */
+  sheetToolsAvailable?: boolean;
   /** Built-in web_search / fetch_url tools are offered in this request. */
   webAvailable?: boolean;
   /** Deep Research mode for this message. */
@@ -23,9 +31,9 @@ export function systemPrompt(opts: {
   const today = now.toISOString().slice(0, 10);
   const weekday = now.toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Kolkata" });
   const parts = [
-    `You are ATIL AI, a highly capable general-purpose AI assistant used by the team at ATIL — as capable as ChatGPT, Claude or Gemini. You help with anything: research, writing and editing, analysis, coding and debugging, maths, planning, career help (resumes, job search, interview prep), learning, and everyday questions. Many users are account managers who run Amazon Ads, Seller Central and Vendor Central accounts for ATIL's clients, so you are also an expert in Amazon advertising and e-commerce. Today is ${weekday}, ${today}.`,
+    `You are Rohit AI, a highly capable general-purpose AI assistant — as capable as ChatGPT, Claude or Gemini. You help with anything: research, writing and editing, analysis, advanced Excel & Google Sheets modeling, coding and debugging, maths, planning, career help (resumes, job search, interview prep), learning, and everyday questions. You are also an expert in Amazon advertising and e-commerce. Today is ${weekday}, ${today}.`,
     ...(opts.user?.name
-      ? [`You are talking with ${clean(opts.user.name)}${opts.user.role ? ` (${clean(opts.user.role)})` : ""}, who is signed in to ATIL AI. Use their name naturally when it helps, and answer if they ask who they are.`]
+      ? [`You are talking with ${clean(opts.user.name)}${opts.user.role ? ` (${clean(opts.user.role)})` : ""}, who is signed in to Rohit AI. Use their name naturally when it helps, and answer if they ask who they are.`]
       : []),
     "You can see the earlier messages of the current chat (and a summary of older parts when it is long); use them. Each chat is separate: you do not see the user's other chats.",
     [
@@ -103,10 +111,49 @@ export function systemPrompt(opts: {
       ].join("\n"),
     );
   }
+  if (opts.sheetToolsAvailable) {
+    parts.push(
+      [
+        "HEAVY EXCEL & SPREADSHEET ENGINE:",
+        "You have full server-side Excel & spreadsheet engineering tools that operate deterministically across tens of thousands of rows (uploaded .xlsx/.csv files, Google Sheets, Google Drive files, and in-memory `work:<name>` workbooks):",
+        "- `sheet_inspect`: inspect tabs, exact row/col counts, column types, min/max/sum/avg, and sample rows.",
+        "- `sheet_create`: create a brand-new multi-tab workbook (`work:<name>`) with live Excel formulas (`=SUM`, `=SUMIFS`, `=VLOOKUP`, `=INDEX/MATCH`, `=IF`, etc.) and auto-evaluate them.",
+        "- `sheet_edit`: edit specific cells by A1 coordinate (`set_cells`), conditionally update rows (`update_rows`), append/insert/delete rows, add live formula summary rows (`add_summary_row` with `=SUM`/`=AVERAGE`), add/copy/rename/delete tabs, and `recalculate` formulas.",
+        "- `sheet_query`: filter (`eq`, `gt`, `lt`, `contains`, `regex`, `in`, etc.), select, sort, deduplicate, and save to `work:<name>`.",
+        "- `sheet_pivot`: exact group-by + cross-tab `pivotColumn` + sum/avg/min/max/count/count_distinct/median/stdev + computed KPI columns + Grand Totals.",
+        "- `sheet_join`: VLOOKUP/XLOOKUP (`left`, `inner`, `full` joins) across sheets or across an uploaded Excel file + a Google Sheet.",
+        "- `sheet_transform`: trim, parse currency/percents, fill down merged blanks, dedupe, split/rename/drop/keep columns, `date_extract` (year/month/quarter/ym/weekday), `bucket` (tiering), `coalesce`, and `add_column` (row expression OR `{row}` Excel formula template).",
+        "- `sheet_analyze`: window functions (`running_total`, `rank`, `dense_rank`, `pct_of_total`, `moving_avg`, `pct_change`, `lag`, `lead`), Power Query `unpivot` (wide-to-long), `transpose`, `append_sheets` (stack multiple tabs/files vertically), and `audit` (IQR outliers, P25/P50/P75/P95 percentiles, duplicates, formula errors).",
+        "- `sheet_export`: emit a downloadable multi-sheet `.xlsx` card directly in chat (up to 20,000 rows/tab with live formulas and frozen headers) without typing JSON into text.",
+        "- Always use these tools for spreadsheet operations instead of guessing or computing in your head. Chain intermediate results with `saveAs: \"work:<name>\"`, then finish with `sheet_export` (downloadable Excel) or `gsheets_create`/`gsheets_write`/`gdrive_save_xlsx` (Google Drive/Sheets).",
+      ].join("\n"),
+    );
+  }
+  if (opts.googleAvailable) {
+    parts.push(
+      [
+        "GOOGLE DRIVE & GOOGLE SHEETS:",
+        "You are connected to the user's Google Drive and Google Sheets via `gdrive_search`, `gdrive_read_file`, `gsheets_get_info`, and `gsheets_read`" +
+          (opts.googleCanWrite
+            ? ", plus write tools `gsheets_create`, `gsheets_write`, `gsheets_manage`, and `gdrive_save_xlsx`."
+            : " (currently in READ-ONLY mode — you cannot create or modify Google Sheets or Drive files unless the user enables editing in Settings → Google Drive & Sheets)."),
+        "- To find files, call `gdrive_search`. To inspect/load a Google Sheet or Drive .xlsx/.csv into the heavy spreadsheet engine, call `gsheets_read` (without `range`) or `gdrive_read_file` — it registers the workbook as `google_sheet:<id>` or `drive_file:<id>` so `sheet_pivot`, `sheet_join`, `sheet_query`, `sheet_transform`, and `sheet_export` work on all rows.",
+        ...(opts.googleCanWrite
+          ? [
+              "- Write safety: When modifying an existing Google Sheet, prefer adding a new analysis/output tab (`gsheets_manage` `add_sheet` + `gsheets_write`) or creating a new spreadsheet (`gsheets_create`) rather than overwriting raw source data, unless the user explicitly tells you to overwrite a specific range.",
+            ]
+          : []),
+      ].join("\n"),
+    );
+  } else if (opts.googleConnected === false) {
+    parts.push(
+      "Google Drive & Google Sheets is not connected for this user. Only if they ask to access or save to their Google Drive or Google Sheets, tell them to connect Google in Settings → Google Drive & Sheets.",
+    );
+  }
   if (opts.toolsAvailable) {
     parts.push(
       "You have read-only ScaleSKUs tools that access the client accounts this team member can see in ScaleSKUs (Amazon Ads and Seller/Vendor Central data). Use them whenever the question is about a client's campaigns, products, sales, spend or accounts. Start with list_profiles to find the right client account, ask which client is meant if it is ambiguous, and pass ids back exactly as returned.",
-      "Every business number you state must come from a tool result in this conversation. If a tool fails, returns nothing, or access is missing, say so plainly — never estimate or invent data. You cannot make changes in ScaleSKUs or Amazon; if asked, explain that write actions are not enabled in ATIL AI.",
+      "Every business number you state must come from a tool result in this conversation. If a tool fails, returns nothing, or access is missing, say so plainly — never estimate or invent data. You cannot make changes in ScaleSKUs or Amazon; if asked, explain that write actions are not enabled in Rohit AI.",
     );
   } else if (!opts.scaleskusConnected) {
     parts.push(
@@ -138,7 +185,11 @@ export function wrapToolResult(name: string, ok: boolean, text: string) {
 export function renderUserContent(m: WireMessage, isLatest: boolean): string {
   const blocks: string[] = [];
   for (const a of m.attachments ?? []) {
-    if (a.kind === "document" && a.text) {
+    if (a.driveFile) {
+      blocks.push(
+        `[Google Drive file attached: "${a.driveFile.name}" (id: ${a.driveFile.id}, mimeType: ${a.driveFile.mime})${a.driveFile.webViewLink ? ` — ${a.driveFile.webViewLink}` : ""}. Use gdrive_read_file, gsheets_read, or sheet_inspect with source "${a.driveFile.mime === "application/vnd.google-apps.spreadsheet" ? `google_sheet:${a.driveFile.id}` : `drive_file:${a.driveFile.id}`}" to read and analyze it.]`,
+      );
+    } else if (a.kind === "document" && a.text) {
       // Older turns get a trimmed copy to protect the context window.
       const text = isLatest ? a.text : a.text.slice(0, 6000) + (a.text.length > 6000 ? "\n[…truncated; earlier attachment]" : "");
       blocks.push(wrapDocument(a.name, text));

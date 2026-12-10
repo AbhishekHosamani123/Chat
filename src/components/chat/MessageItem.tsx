@@ -11,6 +11,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/primitives";
 import { Markdown } from "./Markdown";
+import { SpreadsheetCard } from "./SpreadsheetCard";
 import { activityLabel, WorkingIndicator } from "./WorkingIndicator";
 import { cn, timeLabel } from "@/lib/utils";
 
@@ -78,6 +79,7 @@ export function AssistantMessage({
   liveText,
   liveStatus,
   liveTools,
+  liveArtifacts,
   streaming,
   isLast,
   busy,
@@ -87,6 +89,7 @@ export function AssistantMessage({
   liveText?: string;
   liveStatus?: string;
   liveTools?: ToolTrace[];
+  liveArtifacts?: { kind: "sheet"; json: string }[];
   streaming: boolean;
   isLast: boolean;
   busy: boolean;
@@ -94,6 +97,7 @@ export function AssistantMessage({
 }) {
   const text = streaming ? (liveText ?? "") : m.content;
   const tools = streaming ? (liveTools ?? []) : (m.tools ?? []);
+  const artifacts = streaming ? (liveArtifacts ?? []) : (m.artifacts ?? []);
   return (
     <motion.div {...rise} className="group flex gap-3.5">
       <div className="pt-0.5">
@@ -106,6 +110,9 @@ export function AssistantMessage({
         {streaming && !text && <WorkingIndicator label={activityLabel(tools, liveStatus, false)} />}
         {!streaming && tools.length > 0 && <ToolTrail tools={tools} />}
         {text && <Markdown text={text} streaming={streaming} />}
+        {artifacts.map((a, i) => (
+          <SpreadsheetCard key={i} json={a.json} complete live={streaming} />
+        ))}
         {streaming && text && (liveStatus || tools.some((t) => t.ok === undefined)) && (
           <div className="mt-2">
             <WorkingIndicator label={activityLabel(tools, liveStatus, true)} />
@@ -176,7 +183,7 @@ function ToolTrail({ tools }: { tools: ToolTrace[] }) {
           title={t.label}
         >
           {t.ok === undefined ? <Loader2 className="size-3 animate-spin text-accent" /> : t.ok ? <CheckCircle2 className="size-3 text-ok" /> : <XCircle className="size-3" />}
-          {t.source === "web" || t.source === "tool" ? (
+          {t.source === "web" || t.source === "tool" || t.source === "google" || t.source === "sheets" ? (
             <span className="max-w-[22rem] truncate">{t.label}</span>
           ) : (
             <>
@@ -313,12 +320,12 @@ function Attachments({ ids }: { ids: string[] }) {
         ) : (
           <div key={a.id} className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-1.5 pr-3.5" title={a.meta?.warnings?.join("\n")}>
             <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-ink">
-              {["xlsx", "csv"].includes(extOf(a.name)) ? <FileSpreadsheet className="size-5" /> : <FileText className="size-5" />}
+              {a.driveFile?.mime.includes("spreadsheet") || ["xlsx", "csv"].includes(extOf(a.name)) ? <FileSpreadsheet className="size-5" /> : <FileText className="size-5" />}
             </span>
             <span className="min-w-0">
               <span className="block max-w-52 truncate text-sm font-medium">{a.name}</span>
               <span className="block text-xs text-muted">
-                {extOf(a.name).toUpperCase()} · {formatBytes(a.size)}
+                {a.driveFile ? "Google Drive" : `${extOf(a.name).toUpperCase()} · ${formatBytes(a.size)}`}
                 {a.meta?.pages ? ` · ${a.meta.pages} pages` : ""}
                 {a.meta?.sheets ? ` · ${a.meta.sheets.length} sheet${a.meta.sheets.length > 1 ? "s" : ""}` : ""}
                 {a.meta?.ocr ? " · OCR" : ""}

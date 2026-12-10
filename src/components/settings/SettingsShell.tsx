@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowLeft, Brain, KeyRound, Plug, Shield, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Brain, HardDrive, KeyRound, Plug, Shield, SlidersHorizontal } from "lucide-react";
 import { AppProvider } from "@/components/chat/AppContext";
 import { Wordmark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ const NAV = [
   { href: "/settings", label: "General", icon: SlidersHorizontal },
   { href: "/settings/ai", label: "AI Provider", icon: KeyRound },
   { href: "/settings/memory", label: "Memory", icon: Brain },
+  { href: "/settings/google", label: "Google Drive & Sheets", icon: HardDrive },
   { href: "/settings/mcp", label: "MCP Connections", icon: Plug },
   { href: "/settings/privacy", label: "Privacy & Data", icon: Shield },
 ];

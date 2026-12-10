@@ -14,6 +14,10 @@ export type AiPrefs = {
   temperature: number | null;
   customInstructions: string;
   useScaleskus: boolean;
+  /** Google Drive & Google Sheets tools enabled in chat when connected. */
+  useGoogle: boolean;
+  /** Allow AI to create or edit Google Sheets (when connected with write permissions). */
+  googleWrite: boolean;
   /** Web search: when on, the AI searches and reads the web by itself whenever a question needs it. */
   useWeb: boolean;
   /** Deep Research: when on (with web search), research / comparison questions get a multi-source cited report. */
@@ -34,6 +38,8 @@ export const DEFAULT_PREFS: AiPrefs = {
   temperature: null,
   customInstructions: "",
   useScaleskus: true,
+  useGoogle: true,
+  googleWrite: true,
   // Off by default; each user can turn them on in Settings → General.
   useWeb: false,
   useResearch: false,

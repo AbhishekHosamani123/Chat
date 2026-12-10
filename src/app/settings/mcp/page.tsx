@@ -79,7 +79,7 @@ function McpSettings() {
     <>
       <PageTitle
         title="MCP Connections"
-        description="Connect ATIL AI to ScaleSKUs through the Model Context Protocol. You sign in to your own ScaleSKUs account, so you only ever see the Amazon accounts you already have access to."
+        description="Connect Rohit AI to ScaleSKUs through the Model Context Protocol. You sign in to your own ScaleSKUs account, so you only ever see the Amazon accounts you already have access to."
       />
 
       <Section
@@ -107,7 +107,7 @@ function McpSettings() {
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-ink-2">
             <p className="font-medium">The server has no ScaleSKUs endpoint configured.</p>
             <p className="mt-1 text-muted">
-              An administrator must set <code className="rounded bg-paper-3 px-1">SCALESKUS_BASE_URL</code> (for example the ScaleSKUs app URL; the MCP endpoint is <code className="rounded bg-paper-3 px-1">/mcp</code>) and restart ATIL AI. See README → “ScaleSKUs MCP”.
+              An administrator must set <code className="rounded bg-paper-3 px-1">SCALESKUS_BASE_URL</code> (for example the ScaleSKUs app URL; the MCP endpoint is <code className="rounded bg-paper-3 px-1">/mcp</code>) and restart Rohit AI. See README → “ScaleSKUs MCP”.
             </p>
           </div>
         )}
@@ -117,7 +117,7 @@ function McpSettings() {
             <Row label="Endpoint" hint="Streamable HTTP · OAuth 2.1 + PKCE">
               <code className="rounded-full bg-paper-2 px-3 py-1 text-xs">{mcp.endpoint}</code>
             </Row>
-            <Row label="Permissions requested" hint="ATIL AI never requests write access (mcp:actions).">
+            <Row label="Permissions requested" hint="Rohit AI never requests write access (mcp:actions).">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3 py-1 text-xs">
                 <Lock className="size-3" /> {mcp.scope}
               </span>

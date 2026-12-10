@@ -6,7 +6,7 @@ import Dexie, { type EntityTable } from "dexie";
  * There is no server-side transcript store.
  */
 
-export type ToolTrace = { id: string; name: string; label: string; ok?: boolean; source?: "web" | "scaleskus" | "tool" };
+export type ToolTrace = { id: string; name: string; label: string; ok?: boolean; source?: "web" | "scaleskus" | "google" | "sheets" | "tool" };
 
 export type Conversation = {
   id: string;
@@ -31,6 +31,7 @@ export type Message = {
   /** Name of the provider that answered (custom providers), for the model label under the answer. */
   provider?: string;
   tools?: ToolTrace[];
+  artifacts?: { kind: "sheet"; json: string }[];
   status?: "complete" | "streaming" | "stopped" | "error";
   error?: string;
   errorCode?: string;
@@ -50,8 +51,10 @@ export type Attachment = {
   text?: string;
   /** Vision-model analysis for images (cached so it is done once). */
   analysis?: string;
-  /** Image bytes, kept locally for previews and first-time analysis. */
+  /** Image or spreadsheet bytes, kept locally for previews, first-time vision analysis, and heavy Excel tools. */
   blob?: Blob;
+  /** Google Drive file reference when attached from the Drive Picker. */
+  driveFile?: { id: string; mime: string; name: string; webViewLink?: string };
   meta?: { pages?: number; sheets?: { name: string; rows: number; cols: number }[]; warnings?: string[]; ocr?: boolean; truncated?: boolean };
 };
 

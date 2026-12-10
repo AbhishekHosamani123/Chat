@@ -47,7 +47,8 @@ export async function extractDocx(buf: Buffer): Promise<Extracted> {
   return { text: c.text, truncated: c.truncated, warnings };
 }
 
-const MAX_ROWS_PER_SHEET = 3000;
+const MAX_PREVIEW_ROWS_LARGE = 200;
+const LARGE_SHEET_THRESHOLD = 500;
 
 export async function extractSheet(buf: Buffer, kind: "xlsx" | "csv"): Promise<Extracted> {
   const XLSX = await import("xlsx");
@@ -63,10 +64,13 @@ export async function extractSheet(buf: Buffer, kind: "xlsx" | "csv"): Promise<E
     const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false, defval: "" }) as unknown[][];
     const cols = rows.reduce((m, r) => Math.max(m, r.length), 0);
     sheets.push({ name, rows: rows.length, cols });
-    const used = rows.slice(0, MAX_ROWS_PER_SHEET);
-    if (rows.length > MAX_ROWS_PER_SHEET) warnings.push(`Sheet "${name}": only the first ${MAX_ROWS_PER_SHEET} of ${rows.length} rows are included.`);
+    const isLarge = rows.length > LARGE_SHEET_THRESHOLD;
+    const used = isLarge ? rows.slice(0, MAX_PREVIEW_ROWS_LARGE) : rows;
+    if (isLarge) warnings.push(`Sheet "${name}" has ${rows.length.toLocaleString()} rows: preview shows the first ${MAX_PREVIEW_ROWS_LARGE}; full data is available to spreadsheet tools.`);
     const csv = used.map((r) => r.map((v) => csvCell(v)).join(",")).join("\n");
-    parts.push(`### Sheet: ${name} (${rows.length} rows × ${cols} columns; first row is usually the header)\n${csv}`);
+    parts.push(
+      `### Sheet: ${name} (${rows.length} rows × ${cols} columns; first row is usually the header${isLarge ? `; showing first ${MAX_PREVIEW_ROWS_LARGE} rows — use sheet_inspect/sheet_query/sheet_pivot for full data` : ""})\n${csv}`,
+    );
   }
   if (wb.SheetNames.length > 20) warnings.push("Only the first 20 sheets are included.");
   const c = cap(parts.join("\n\n"), warnings);

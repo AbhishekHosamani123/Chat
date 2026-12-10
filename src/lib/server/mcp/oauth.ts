@@ -54,7 +54,7 @@ export async function clientId(): Promise<string> {
   const reg = await registerClient(info.authorizationServerUrl, {
     metadata: info.authorizationServerMetadata,
     clientMetadata: {
-      client_name: "ATIL AI",
+      client_name: "Rohit AI",
       redirect_uris: [redirectUri()],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],

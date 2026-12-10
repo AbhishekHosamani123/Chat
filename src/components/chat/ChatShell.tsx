@@ -111,7 +111,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           </AnimatePresence>
           <div className="flex items-center gap-2 px-2 md:hidden">
             <LogoMark className="size-6" />
-            <span className="font-display tracking-wide">ATIL AI</span>
+            <span className="font-display tracking-wide">Rohit AI</span>
           </div>
           <div id="chat-header-slot" className="ml-auto flex items-center gap-1" />
           <div className="md:hidden">

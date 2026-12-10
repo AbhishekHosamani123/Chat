@@ -106,7 +106,7 @@ export async function executeTool(
   const tool = permitted.find((t) => t.name === name);
   if (!tool || !toolDecision(tool).allowed) {
     auditToolCall({ employee: whoIs(employee), tool: name, argKeys: [], outcome: "blocked", ms: 0, reason: "not permitted" });
-    return { ok: false, text: `Tool "${name}" is not permitted for ATIL AI (read-only access only).` };
+    return { ok: false, text: `Tool "${name}" is not permitted for Rohit AI (read-only access only).` };
   }
   let args: Record<string, unknown>;
   try {

@@ -15,6 +15,10 @@ export type WireAttachment = {
   dataUrl?: string;
   /** Cached vision analysis of an image from an earlier turn. */
   analysis?: string;
+  /** Raw base64 bytes for uploaded spreadsheets (.xlsx / .csv) so heavy sheet tools can analyze every row. */
+  fileBase64?: string;
+  /** Reference to a file picked from Google Drive (loaded server-side with the user's OAuth token). */
+  driveFile?: { id: string; mime: string; name: string; webViewLink?: string };
 };
 
 export type WireMessage = {
@@ -32,6 +36,10 @@ export type ChatRequest = {
   summary?: string;
   messages: WireMessage[];
   useTools: boolean;
+  /** Google Drive & Sheets tools enabled for this request. */
+  useGoogle?: boolean;
+  /** Allow creating/editing Google Sheets (ignored if server/token is read-only). */
+  googleWrite?: boolean;
   /** Built-in web search + page reading (default on). */
   useWeb?: boolean;
   /** Deep Research allowed (Settings); used only together with useWeb. */
@@ -46,8 +54,9 @@ export type ChatRequest = {
 export type StreamEvent =
   | { type: "status"; text: string }
   | { type: "delta"; text: string }
-  | { type: "tool_start"; id: string; name: string; label: string; source?: "web" | "scaleskus" | "tool" }
+  | { type: "tool_start"; id: string; name: string; label: string; source?: "web" | "scaleskus" | "google" | "sheets" | "tool" }
   | { type: "tool_end"; id: string; name: string; ok: boolean }
+  | { type: "sheet_artifact"; json: string }
   | { type: "memory"; action: "save" | "forget"; text: string }
   | { type: "image_analysis"; attachmentId: string; text: string }
   | { type: "usage"; promptTokens?: number; completionTokens?: number }

@@ -1,12 +1,31 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileSpreadsheet, FileText, Loader2, PanelRightOpen } from "lucide-react";
-import { columnFormat, computeSheets, downloadSpreadsheet, fileName, formatNumber, parseSpreadsheet } from "@/lib/client/spreadsheet";
+import { FileSpreadsheet, FileText, Loader2, PanelRightOpen, Sheet } from "lucide-react";
+import { toast } from "sonner";
+import { columnFormat, computeSheets, downloadSpreadsheet, fileName, formatNumber, parseSpreadsheet, type SpreadsheetSpec } from "@/lib/client/spreadsheet";
 import { docTitle, downloadDocx, downloadPdf, wordCount } from "@/lib/client/documents";
 import { isError, type ErrorValue, type Value } from "@/lib/client/formula";
 import { isShowing, openPanel, usePanel, type PanelContent } from "@/lib/client/panel";
+import { useApp } from "./AppContext";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ArtifactPanel";
+
+export async function exportSpecToGoogleSheets(spec: SpreadsheetSpec) {
+  const r = await fetch("/api/google/export-sheet", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: spec.filename || "Rohit AI export", sheets: spec.sheets }),
+  });
+  const j = (await r.json().catch(() => ({}))) as { spreadsheetUrl?: string; title?: string; error?: string };
+  if (!r.ok || !j.spreadsheetUrl) throw new Error(j.error ?? "Could not save to Google Sheets.");
+  toast.success(`Saved "${j.title ?? spec.filename}" to Google Sheets`, {
+    action: {
+      label: "Open",
+      onClick: () => window.open(j.spreadsheetUrl, "_blank", "noopener,noreferrer"),
+    },
+    duration: 10_000,
+  });
+}
 
 /** Opens the side panel once when a file finishes arriving in a live answer (like ChatGPT's canvas). */
 function useAutoOpen(content: PanelContent | null, live?: boolean) {
@@ -44,6 +63,7 @@ function Preparing({ label }: { label: string }) {
 
 /** A spreadsheet the assistant created: preview, Open in the side panel, Download Excel. */
 export function SpreadsheetCard({ json, complete, live }: { json: string; complete: boolean; live?: boolean }) {
+  const { google } = useApp();
   const [raw, setRaw] = useState(false);
   const [values, setValues] = useState<(Value | ErrorValue)[][] | null>(null);
   const parsed = useMemo(() => {
@@ -94,8 +114,13 @@ export function SpreadsheetCard({ json, complete, live }: { json: string; comple
             {spec.sheets.length > 1 ? ` · ${spec.sheets.map((s) => s.name).join(", ")}` : ""}
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <OpenButton content={content!} />
+          {google?.connected && google?.canWrite && (
+            <ActionButton icon={<Sheet className="size-3.5" />} onClick={() => exportSpecToGoogleSheets(spec)}>
+              Google Sheets
+            </ActionButton>
+          )}
           <ActionButton primary onClick={() => downloadSpreadsheet(spec)}>
             Download Excel
           </ActionButton>

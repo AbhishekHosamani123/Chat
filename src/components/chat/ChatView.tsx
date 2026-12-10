@@ -16,7 +16,7 @@ import { toast } from "sonner";
 
 export function ChatView({ conversationId }: { conversationId: string | null }) {
   const router = useRouter();
-  const { me, mcp, hasKey } = useApp();
+  const { me, mcp, google, hasKey } = useApp();
   const prefs = usePrefs();
   const live = useLive();
   const composer = useRef<ComposerHandle>(null);
@@ -37,7 +37,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   }, [conversation, conversationId, router]);
 
   useEffect(() => {
-    document.title = conversation?.title ? `${conversation.title} · ATIL AI` : "ATIL AI";
+    document.title = conversation?.title ? `${conversation.title} · Rohit AI` : "Rohit AI";
   }, [conversation?.title]);
 
   const busy = live !== null;
@@ -95,6 +95,18 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
         }
       : null;
 
+  const googleCtl =
+    google && google.configured
+      ? {
+          connected: google.connected,
+          enabled: prefs?.useGoogle !== false,
+          onToggle: () => {
+            if (!google.connected) router.push("/settings/google");
+            else void setPrefs({ useGoogle: !(prefs?.useGoogle !== false) });
+          },
+        }
+      : null;
+
   const empty = !conversationId || (messages && messages.length === 0);
   const lastAssistant = messages?.filter((m) => m.role === "assistant").at(-1)?.id;
   const lastUser = messages?.filter((m) => m.role === "user").at(-1)?.id;
@@ -147,6 +159,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
                   liveText={live?.messageId === m.id ? live.text : undefined}
                   liveStatus={live?.messageId === m.id ? live.status : undefined}
                   liveTools={live?.messageId === m.id ? live.tools : undefined}
+                  liveArtifacts={live?.messageId === m.id ? live.artifacts : undefined}
                   isLast={m.id === lastAssistant}
                   busy={busy}
                   onRegenerate={() => void regenerate(m.conversationId, m.id)}
@@ -184,6 +197,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
           onSend={onSend}
           onStop={stop}
           scaleskus={scaleskus}
+          google={googleCtl}
           placeholder={hasKey === false ? "Add your API key in Settings to start chatting" : undefined}
         />
       </div>
